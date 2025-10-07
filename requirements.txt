@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+pymupdf
+cohere
+psycopg2-binary
+langchain
+tiktoken
+spacy
+python-multipart
+pydantic
+PyMuPDF
+dotenv
