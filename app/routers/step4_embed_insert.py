@@ -26,10 +26,12 @@ class Step3JsonInput(BaseModel):
     chunking_method: str = "sentence"  # Separate field, not in JSON
     metadata: Dict[str, Any] = {}
 
+
 class ChapterEmbedInput(BaseModel):
     chapters: List[Dict[str, Any]]  # From step3 output
     table_name: str  # Base table name (will create _sentence and _recursive variants)
     metadata: Dict[str, Any] = {}
+
 
 class EmbedInsertResponse(BaseModel):
     spacy_table: str
@@ -41,7 +43,8 @@ class EmbedInsertResponse(BaseModel):
     processing_time_seconds: float
     status: str
 
-git@router.get("/", response_class=HTMLResponse)
+
+@router.get("/", response_class=HTMLResponse)
 @router.get("/ui", response_class=HTMLResponse)
 async def step4_ui():
     """
@@ -258,6 +261,7 @@ async def step4_ui():
     </body>
     </html>
     """
+
 
 @router.post("/embed-simple")
 async def embed_and_insert_simple(data: Step3JsonInput):

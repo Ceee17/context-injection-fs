@@ -112,6 +112,7 @@ async def simple_clean_text(text: str = Form(...)):
         logger.error(f"Error cleaning text: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Cleaning error: {str(e)}")
 
+@router.get("/", response_class=HTMLResponse)
 @router.get("/ui", response_class=HTMLResponse)
 async def get_cleaning_ui():
     """

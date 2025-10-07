@@ -178,6 +178,8 @@ async def simple_chunk_text(
         logger.error(f"Error in simple chunking: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Chunking error: {str(e)}")
 
+
+@router.get("/", response_class=HTMLResponse)
 @router.get("/ui", response_class=HTMLResponse)
 async def get_chunking_ui():
     """

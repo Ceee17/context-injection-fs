@@ -175,6 +175,8 @@ async def get_example_chapter_format():
         "note": "PDF page = book page + offset"
     }
 
+
+@router.get("/", response_class=HTMLResponse)
 @router.get("/ui", response_class=HTMLResponse)
 async def get_extraction_ui():
     """
