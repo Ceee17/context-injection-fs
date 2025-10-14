@@ -1,6 +1,6 @@
 # RAG Processing Pipeline
 
-Simple step-by-step RAG processing pipeline: Extract → Preprocess → Chunk → Embed & Insert
+Simple step-by-step Context Injection processing pipeline: Extract → Preprocess → Chunk → Embed & Insert
 
 ## 🚀 Quick Start
 

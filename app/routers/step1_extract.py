@@ -3,7 +3,6 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 from typing import List, Dict, Any
 from app.services.pdf_extractor import pdf_extractor
-from app.services.text_cleaner import text_cleaner
 import logging
 import json
 
@@ -213,7 +212,7 @@ async def get_extraction_ui():
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <h1 style="margin: 0;">📄 Step 1: PDF Text Extraction</h1>
                     <div>
-                        <a href="/" style="color: white; text-decoration: none; margin: 0 10px; padding: 8px 15px; background: rgba(255,255,255,0.2); border-radius: 4px;">🏠 Home</a>
+                        <a href="/ui" style="color: white; text-decoration: none; margin: 0 10px; padding: 8px 15px; background: rgba(255,255,255,0.2); border-radius: 4px;">🏠 Home</a>
                         <a href="/step2/ui" style="color: white; text-decoration: none; margin: 0 10px; padding: 8px 15px; background: rgba(255,255,255,0.2); border-radius: 4px;">Step 2 →</a>
                     </div>
                 </div>

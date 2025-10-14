@@ -10,6 +10,7 @@ router = APIRouter()
 
 class ChapterTextInput(BaseModel):
     chapters: List[Dict[str, Any]]  # From step1 chapter extraction output
+    for_save: bool = False  # Optional: if True, removes chapter headers for saving
 
 class CleanedChaptersResponse(BaseModel):
     chapters: List[Dict[str, Any]]
@@ -18,10 +19,6 @@ class CleanedChaptersResponse(BaseModel):
     total_cleaned_chars: int
     overall_reduction_percentage: float
     status: str
-
-class SimpleTextOutput(BaseModel):
-    text: str
-    character_count: int
 
 @router.post("/clean-chapters", response_model=CleanedChaptersResponse)
 async def clean_chapter_texts(input_data: ChapterTextInput):
@@ -48,8 +45,11 @@ async def clean_chapter_texts(input_data: ChapterTextInput):
             original_length = len(original_text)
             total_original_chars += original_length
             
-            # Apply cleaning
-            cleaned_text = text_cleaner.clean_text(original_text)
+            # Apply cleaning based on the for_save parameter
+            if input_data.for_save:
+                cleaned_text = text_cleaner.clean_text_for_save(original_text)
+            else:
+                cleaned_text = text_cleaner.clean_text(original_text)
             cleaned_length = len(cleaned_text)
             total_cleaned_chars += cleaned_length
             
@@ -85,33 +85,6 @@ async def clean_chapter_texts(input_data: ChapterTextInput):
         logger.error(f"Error cleaning chapters: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Cleaning error: {str(e)}")
 
-@router.post("/simple-clean", response_model=SimpleTextOutput)
-async def simple_clean_text(text: str = Form(...)):
-    """
-    Step 2 (Simple): Clean text with simple form input for easy copy-paste
-    
-    Input: Raw text (copy from Step 1)
-    Output: Simple cleaned text ready to copy to Step 3
-    """
-    
-    try:
-        if not text.strip():
-            raise HTTPException(status_code=400, detail="Text cannot be empty")
-        
-        # Apply cleaning
-        cleaned_text = text_cleaner.clean_text(text)
-        
-        logger.info(f"Successfully cleaned text: {len(text)} -> {len(cleaned_text)} characters")
-        
-        return SimpleTextOutput(
-            text=cleaned_text,
-            character_count=len(cleaned_text)
-        )
-        
-    except Exception as e:
-        logger.error(f"Error cleaning text: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Cleaning error: {str(e)}")
-
 @router.get("/", response_class=HTMLResponse)
 @router.get("/ui", response_class=HTMLResponse)
 async def get_cleaning_ui():
@@ -141,7 +114,7 @@ async def get_cleaning_ui():
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <h1 style="margin: 0;">🧹 Step 2: Text Cleaning</h1>
                     <div>
-                        <a href="/" style="color: white; text-decoration: none; margin: 0 10px; padding: 8px 15px; background: rgba(255,255,255,0.2); border-radius: 4px;">🏠 Home</a>
+                        <a href="/ui" style="color: white; text-decoration: none; margin: 0 10px; padding: 8px 15px; background: rgba(255,255,255,0.2); border-radius: 4px;">🏠 Home</a>
                         <a href="/step1/ui" style="color: white; text-decoration: none; margin: 0 10px; padding: 8px 15px; background: rgba(255,255,255,0.2); border-radius: 4px;">← Step 1</a>
                         <a href="/step3/ui" style="color: white; text-decoration: none; margin: 0 10px; padding: 8px 15px; background: rgba(255,255,255,0.2); border-radius: 4px;">Step 3 →</a>
                     </div>
@@ -209,12 +182,24 @@ async def get_cleaning_ui():
                 document.getElementById('originalCount').textContent = originalLength.toLocaleString();
                 
                 try {
-                    const formData = new FormData();
-                    formData.append('text', inputText);
+                    // Convert plain text input to chapter format for clean-chapters endpoint
+                    const chapterData = {
+                        chapters: [{
+                            bab: "1",
+                            judul: "Imported Text",
+                            raw_text: inputText,
+                            start_page: 1,
+                            end_page: 1
+                        }],
+                        for_save: false
+                    };
                     
-                    const response = await fetch('/step2/simple-clean', {
+                    const response = await fetch('/step2/clean-chapters', {
                         method: 'POST',
-                        body: formData
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(chapterData)
                     });
                     
                     if (!response.ok) {
@@ -222,12 +207,13 @@ async def get_cleaning_ui():
                     }
                     
                     const result = await response.json();
+                    const cleanedText = result.chapters[0].cleaned_text;
                     
-                    document.getElementById('outputText').value = result.text;
-                    document.getElementById('cleanedCount').textContent = result.character_count.toLocaleString();
+                    document.getElementById('outputText').value = cleanedText;
+                    document.getElementById('cleanedCount').textContent = result.total_cleaned_chars.toLocaleString();
                     
-                    const reduction = ((originalLength - result.character_count) / originalLength * 100).toFixed(1);
-                    document.getElementById('reduction').textContent = reduction;
+                    const reduction = result.overall_reduction_percentage;
+                    document.getElementById('reduction').textContent = reduction.toFixed(1);
                     
                     document.getElementById('result').style.display = 'block';
                     
@@ -244,14 +230,56 @@ async def get_cleaning_ui():
             }
             
             function downloadText() {
-                const text = document.getElementById('outputText').value;
-                const blob = new Blob([text], { type: 'text/plain' });
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'cleaned_text.txt';
-                a.click();
-                window.URL.revokeObjectURL(url);
+                // Get the original input text for clean-for-save processing
+                const inputText = document.getElementById('inputText').value;
+                
+                if (!inputText.trim()) {
+                    alert('Please enter some text first');
+                    return;
+                }
+                
+                // Use clean-chapters endpoint with for_save=true to get text without chapter headers
+                const chapterData = {
+                    chapters: [{
+                        bab: "1",
+                        judul: "Imported Text",
+                        raw_text: inputText,
+                        start_page: 1,
+                        end_page: 1
+                    }],
+                    for_save: true
+                };
+                
+                fetch('/step2/clean-chapters', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(chapterData)
+                })
+                .then(response => response.json())
+                .then(result => {
+                    const cleanedText = result.chapters[0].cleaned_text;
+                    const blob = new Blob([cleanedText], { type: 'text/plain' });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'cleaned_text_for_save.txt';
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                })
+                .catch(error => {
+                    // Fallback to current displayed text if cleaning fails
+                    console.warn('Clean-for-save failed, using current text:', error);
+                    const text = document.getElementById('outputText').value;
+                    const blob = new Blob([text], { type: 'text/plain' });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'cleaned_text.txt';
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                });
             }
             
             function clearAll() {
@@ -277,16 +305,14 @@ async def get_step2_help():
         "input_from": "Step 1B (extract-by-chapter)",
         "endpoints": {
             "/clean-chapters": {
-                "description": "Clean chapters from Step 1B output",
-                "input": "Full JSON from Step 1B",
-                "output": "Cleaned chapters ready for Step 3",
-                "use_case": "For programmatic processing"
-            },
-            "/simple-clean": {
-                "description": "Simple form-based cleaning for copy-paste workflow",
-                "input": "Raw text (form field)",
-                "output": "Cleaned text",
-                "use_case": "For manual copy-paste workflow"
+                "description": "Clean chapters from Step 1B output or plain text",
+                "input": "JSON with chapters array and optional for_save boolean",
+                "output": "Cleaned chapters ready for Step 3 or saving",
+                "use_case": "For both programmatic processing and manual text cleaning",
+                "parameters": {
+                    "chapters": "Array of chapter objects with raw_text field",
+                    "for_save": "Optional boolean - if true, removes chapter headers for file saving"
+                }
             },
             "/ui": {
                 "description": "User-friendly web interface for text cleaning",
@@ -296,15 +322,20 @@ async def get_step2_help():
             }
         },
         "workflow": [
-            "1. Copy text output from Step 1B",
-            "2. Use /simple-clean endpoint or /ui for easy cleaning",
-            "3. Copy cleaned result to Step 3"
+            "1. Use output from Step 1B or copy raw text",
+            "2. Use /clean-chapters endpoint with for_save parameter or /ui for cleaning",
+            "3. Get cleaned result ready for Step 3 or file saving"
         ],
         "cleaning_functions": [
-            "Remove extra whitespace",
-            "Fix encoding issues", 
-            "Remove unwanted characters",
-            "Normalize text format"
+            "Remove document headers (Bab, Kelas, etc.)",
+            "Remove duplicate headings (A. A.)",
+            "Remove repeated lines",
+            "Normalize symbols and encoding",
+            "Remove figure/table captions",
+            "Remove lines with excessive symbols (forms, templates)",
+            "Remove index sections",
+            "Remove answer key sections",
+            "Remove chapter headers (for file saving)"
         ],
         "ui_url": "/step2/ui"
     }

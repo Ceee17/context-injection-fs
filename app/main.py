@@ -3,7 +3,7 @@ from fastapi.responses import HTMLResponse
 from app.routers import step1_extract, step2_preprocess, step3_chunk, step4_embed_insert
 
 app = FastAPI(
-    title="RAG Processing Pipeline",
+    title="Context Injection Processing Pipeline",
     description="Simple step-by-step pipeline: Extract → Preprocess → Chunk → Embed & Insert",
     version="1.0.0"
 )
@@ -17,7 +17,7 @@ app.include_router(step4_embed_insert.router, prefix="/step4", tags=["Step 4: Em
 @app.get("/")
 def root():
     return {
-        "message": "RAG Processing Pipeline 🚀",
+        "message": "Context Injection Processing Pipeline 🚀",
         "description": "Transform PDF documents into searchable vector embeddings",
         "workflow": {
             "step1": {
@@ -63,7 +63,7 @@ async def get_main_ui():
     <!DOCTYPE html>
     <html>
     <head>
-        <title>RAG Processing Pipeline</title>
+        <title>Context Injection Processing Pipeline</title>
         <style>
             body { font-family: Arial, sans-serif; margin: 40px; background-color: #f5f5f5; }
             .container { max-width: 1000px; margin: 0 auto; background-color: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
@@ -81,7 +81,7 @@ async def get_main_ui():
     <body>
         <div class="container">
             <div class="header">
-                <h1>🚀 RAG Processing Pipeline</h1>
+                <h1>🚀 Context Injection Processing Pipeline</h1>
                 <p>Transform PDF documents into searchable vector embeddings</p>
             </div>
             
@@ -127,7 +127,6 @@ async def get_main_ui():
                     <li><strong>Navigation:</strong> Each step UI has navigation to go back/forward between steps</li>
                 </ol>
                 
-                <h4>💡 Copy-Paste Workflow (Perfect for Thesis Demo):</h4>
                 <p><strong>Step 1</strong> (extract) → Copy text → <strong>Step 2</strong> (clean) → Copy cleaned text → <strong>Step 3</strong> (chunk) → Copy chunks → <strong>Step 4</strong> (embed & store)</p>
                 
                 <h4>✨ UI Features:</h4>

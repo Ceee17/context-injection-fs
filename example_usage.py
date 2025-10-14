@@ -163,7 +163,7 @@ def full_pipeline(pdf_path, table_name, base_metadata, bab_list=None, offset=0):
 
 # Contoh penggunaan (sesuai dengan Google Colab code):
 if __name__ == "__main__":
-    print("🚀 RAG Processing Backend - Example Usage")
+    print("🚀 Context Injection Processing Backend - Example Usage")
     print("=" * 50)
     
     # Test connection

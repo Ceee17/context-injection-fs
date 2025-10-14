@@ -78,7 +78,7 @@ async def step4_ui():
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <h1 style="margin: 0;">🚀 Step 4: Embed and Insert to Database</h1>
                 <div>
-                    <a href="/" style="color: white; text-decoration: none; margin: 0 10px; padding: 8px 15px; background: rgba(255,255,255,0.2); border-radius: 4px;">🏠 Home</a>
+                    <a href="/ui" style="color: white; text-decoration: none; margin: 0 10px; padding: 8px 15px; background: rgba(255,255,255,0.2); border-radius: 4px;">🏠 Home</a>
                     <a href="/step3/ui" style="color: white; text-decoration: none; margin: 0 10px; padding: 8px 15px; background: rgba(255,255,255,0.2); border-radius: 4px;">← Step 3</a>
                 </div>
             </div>
