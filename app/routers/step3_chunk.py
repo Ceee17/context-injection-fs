@@ -20,16 +20,23 @@ class ChunkResult(BaseModel):
     character_count: int
     word_count: int
 
-class SingleTextChunkInput(BaseModel):
+class TextChunkInput(BaseModel):
     text: str = Field(..., description="Text to be chunked")
+    method: str = Field(..., description="Chunking method: 'sentence', 'recursive', or 'both'")
     chunk_size: int = Field(default=350, ge=100, le=1000, description="Maximum characters per chunk")
     chunk_overlap: int = Field(default=50, ge=0, le=200, description="Characters to overlap between chunks")
+    format: str = Field(default="detailed", description="Response format: 'simple' or 'detailed'")
 
-class SingleTextChunkResponse(BaseModel):
-    sentence_chunks: List[ChunkResult]
-    recursive_chunks: List[ChunkResult]
-    sentence_stats: Dict[str, float]
-    recursive_stats: Dict[str, float]
+class TextChunkResponse(BaseModel):
+    sentence_chunks: Optional[List[ChunkResult]] = None
+    recursive_chunks: Optional[List[ChunkResult]] = None
+    chunks: Optional[List[str]] = None  # For simple format
+    sentence_stats: Optional[Dict[str, float]] = None
+    recursive_stats: Optional[Dict[str, float]] = None
+    chunk_count: Optional[int] = None
+    method: str
+    chunk_size: int
+    chunk_overlap: int
     status: str
 
 class ChapterTextChunkInput(BaseModel):
@@ -60,123 +67,158 @@ class ChapterChunkResponse(BaseModel):
     recursive_stats: ChunkStatistics
     status: str
 
-@router.post("/chunk-text", response_model=SingleTextChunkResponse)
-async def chunk_single_text(input_data: SingleTextChunkInput):
+@router.post("/chunk-text", response_model=TextChunkResponse)
+async def chunk_text(input_data: TextChunkInput):
     """
-    Step 3A: Chunk single text using both methods
+    Step 3: Universal text chunking endpoint
     
-    Input: Single text (from step 2A simple clean)
-    Output: Chunks using both sentence and recursive methods
+    Supports:
+    - JSON input with all parameters
+    - Form input for UI compatibility 
+    - Single method or both methods
+    - Simple or detailed response format
     """
+    
+    # Validate input before processing
+    if not input_data.text.strip():
+        raise HTTPException(status_code=400, detail="Text cannot be empty")
+    
+    if input_data.method not in ["sentence", "recursive", "both"]:
+        raise HTTPException(status_code=400, detail="Method must be 'sentence', 'recursive', or 'both'")
     
     try:
-        if not input_data.text.strip():
-            raise HTTPException(status_code=400, detail="Text cannot be empty")
+        logger.info(f"Chunking text with method: {input_data.method}, size: {len(input_data.text)} characters")
         
-        logger.info(f"Chunking text with size: {len(input_data.text)} characters")
-        
-        # Apply both chunking methods
-        sentence_chunks = chunker.split_with_sentence(
-            input_data.text,
-            input_data.chunk_size,
-            input_data.chunk_overlap
-        )
-        
-        recursive_chunks = chunker.split_with_recursive(
-            input_data.text,
-            input_data.chunk_size,
-            input_data.chunk_overlap
-        )
-        
-        # Format results
+        sentence_chunks = None
+        recursive_chunks = None
         sentence_results = []
-        for i, (chunk_text, line_from, line_to) in enumerate(sentence_chunks):
-            sentence_results.append(ChunkResult(
-                chunk_id=i + 1,
-                text=chunk_text,
-                line_from=line_from,
-                line_to=line_to,
-                character_count=len(chunk_text),
-                word_count=len(chunk_text.split())
-            ))
-        
         recursive_results = []
-        for i, (chunk_text, line_from, line_to) in enumerate(recursive_chunks):
-            recursive_results.append(ChunkResult(
-                chunk_id=i + 1,
-                text=chunk_text,
-                line_from=line_from,
-                line_to=line_to,
-                character_count=len(chunk_text),
-                word_count=len(chunk_text.split())
-            ))
         
-        sentence_stats = {
-            "total_chunks": len(sentence_results),
-            "avg_chunk_size": sum(r.character_count for r in sentence_results) / len(sentence_results) if sentence_results else 0,
-            "total_characters": sum(r.character_count for r in sentence_results)
-        }
+        # Apply chunking based on method
+        if input_data.method in ["sentence", "both"]:
+            sentence_chunks = chunker.split_with_sentence(
+                input_data.text,
+                input_data.chunk_size,
+                input_data.chunk_overlap
+            )
+            
+            sentence_results = [
+                ChunkResult(
+                    chunk_id=i + 1,
+                    text=chunk_text,
+                    line_from=line_from,
+                    line_to=line_to,
+                    character_count=len(chunk_text),
+                    word_count=len(chunk_text.split())
+                )
+                for i, (chunk_text, line_from, line_to) in enumerate(sentence_chunks)
+            ]
         
-        recursive_stats = {
-            "total_chunks": len(recursive_results),
-            "avg_chunk_size": sum(r.character_count for r in recursive_results) / len(recursive_results) if recursive_results else 0,
-            "total_characters": sum(r.character_count for r in recursive_results)
-        }
+        if input_data.method in ["recursive", "both"]:
+            recursive_chunks = chunker.split_with_recursive(
+                input_data.text,
+                input_data.chunk_size,
+                input_data.chunk_overlap
+            )
+            
+            recursive_results = [
+                ChunkResult(
+                    chunk_id=i + 1,
+                    text=chunk_text,
+                    line_from=line_from,
+                    line_to=line_to,
+                    character_count=len(chunk_text),
+                    word_count=len(chunk_text.split())
+                )
+                for i, (chunk_text, line_from, line_to) in enumerate(recursive_chunks)
+            ]
         
-        logger.info(f"Chunking completed. Sentence: {len(sentence_results)} chunks, Recursive: {len(recursive_results)} chunks")
+        # Calculate stats
+        sentence_stats = None
+        recursive_stats = None
         
-        return SingleTextChunkResponse(
-            sentence_chunks=sentence_results,
-            recursive_chunks=recursive_results,
-            sentence_stats=sentence_stats,
-            recursive_stats=recursive_stats,
-            status="success"
-        )
+        if sentence_results:
+            sentence_stats = {
+                "total_chunks": len(sentence_results),
+                "avg_chunk_size": sum(r.character_count for r in sentence_results) / len(sentence_results),
+                "total_characters": sum(r.character_count for r in sentence_results)
+            }
         
+        if recursive_results:
+            recursive_stats = {
+                "total_chunks": len(recursive_results),
+                "avg_chunk_size": sum(r.character_count for r in recursive_results) / len(recursive_results),
+                "total_characters": sum(r.character_count for r in recursive_results)
+            }
+        
+        # Format response based on requested format
+        if input_data.format == "simple":
+            # Return simple format for UI compatibility
+            if input_data.method == "sentence":
+                chunks = [chunk_text for chunk_text, _, _ in sentence_chunks]
+                chunk_count = len(chunks)
+            elif input_data.method == "recursive":
+                chunks = [chunk_text for chunk_text, _, _ in recursive_chunks]
+                chunk_count = len(chunks)
+            else:  # both
+                # For "both", return sentence chunks in simple format by default
+                chunks = [chunk_text for chunk_text, _, _ in sentence_chunks]
+                chunk_count = len(chunks)
+            
+            return TextChunkResponse(
+                chunks=chunks,
+                chunk_count=chunk_count,
+                method=input_data.method,
+                chunk_size=input_data.chunk_size,
+                chunk_overlap=input_data.chunk_overlap,
+                status="success"
+            )
+        else:
+            # Return detailed format
+            sentence_count = len(sentence_results) if sentence_results else 0
+            recursive_count = len(recursive_results) if recursive_results else 0
+            logger.info(f"Chunking completed. Sentence: {sentence_count} chunks, Recursive: {recursive_count} chunks")
+            
+            return TextChunkResponse(
+                sentence_chunks=sentence_results,
+                recursive_chunks=recursive_results,
+                sentence_stats=sentence_stats,
+                recursive_stats=recursive_stats,
+                method=input_data.method,
+                chunk_size=input_data.chunk_size,
+                chunk_overlap=input_data.chunk_overlap,
+                status="success"
+            )
+        
+    except HTTPException as http_exc:
+        # Re-raise HTTP exceptions (like validation errors) as-is
+        raise http_exc
     except Exception as e:
         logger.error(f"Error chunking text: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Chunking error: {str(e)}")
 
-@router.post("/simple-chunk")
-async def simple_chunk_text(
+# Form-based endpoint for UI compatibility
+@router.post("/chunk-text-form")
+async def chunk_text_form(
     text: str = Form(...),
     method: str = Form(...),
     chunk_size: int = Form(350),
     chunk_overlap: int = Form(50)
 ):
     """
-    Simple form-based chunking for easy copy-paste workflow
-    
-    Input: Form data with text and parameters
-    Output: Simple chunks array for easy copying
+    Form-based endpoint for UI - delegates to main chunk-text endpoint
     """
     
-    try:
-        if not text.strip():
-            raise HTTPException(status_code=400, detail="Text cannot be empty")
-        
-        if method == "sentence":
-            chunks_data = chunker.split_with_sentence(text, chunk_size, chunk_overlap)
-        elif method == "recursive":
-            chunks_data = chunker.split_with_recursive(text, chunk_size, chunk_overlap)
-        else:
-            raise HTTPException(status_code=400, detail="Method must be 'sentence' or 'recursive'")
-        
-        # Extract just the text chunks for simple response
-        chunks = [chunk_text for chunk_text, _, _ in chunks_data]
-        
-        return {
-            "chunks": chunks,
-            "chunk_count": len(chunks),
-            "method": method,
-            "chunk_size": chunk_size,
-            "chunk_overlap": chunk_overlap,
-            "status": "success"
-        }
-        
-    except Exception as e:
-        logger.error(f"Error in simple chunking: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Chunking error: {str(e)}")
+    # Convert form data to Pydantic model and delegate
+    input_data = TextChunkInput(
+        text=text,
+        method=method,
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap,
+        format="simple"
+    )
+    
+    return await chunk_text(input_data)
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -267,6 +309,7 @@ async def get_chunking_ui():
                     <select id="method">
                         <option value="sentence">Sentence (sentence-based)</option>
                         <option value="recursive">Recursive (paragraph-sentence-word)</option>
+                        <option value="both">Both Methods (compare results)</option>
                     </select>
                     
                     <label><strong>Chunk Size:</strong></label>
@@ -368,7 +411,7 @@ async def get_chunking_ui():
                     formData.append('chunk_size', chunkSize);
                     formData.append('chunk_overlap', chunkOverlap);
                     
-                    const response = await fetch('/step3/simple-chunk', {
+                    const response = await fetch('/step3/chunk-text-form', {
                         method: 'POST',
                         body: formData
                     });
@@ -642,35 +685,44 @@ async def get_step3_help():
         "description": "Split cleaned text into smaller chunks for better embedding and retrieval",
         "input_from": "Step 2 (cleaned text)",
         "endpoints": {
-            "/chunk-chapters": {
-                "description": "Chunk multiple chapters from Step 2",
-                "input": "Full JSON from Step 2",
-                "output": "Chunks for each chapter ready for Step 4",
-                "use_case": "For programmatic processing"
+            "/chunk-text": {
+                "description": "Universal chunking endpoint for all use cases",
+                "input": "JSON with text, method, parameters, and format preference",
+                "output": "Chunks in simple or detailed format",
+                "methods": ["sentence", "recursive", "both"],
+                "formats": ["simple", "detailed"],
+                "use_case": "Primary endpoint for all chunking needs"
             },
-            "/simple-chunk": {
-                "description": "Simple form-based chunking for copy-paste workflow",
-                "input": "Cleaned text (form field)",
-                "output": "Simple chunks array",
-                "use_case": "For manual copy-paste workflow"
+            "/chunk-text-form": {
+                "description": "Form-based wrapper for UI compatibility",
+                "input": "Form data (text, method, parameters)",
+                "output": "Simple chunks format",
+                "use_case": "Used by the web UI interface"
+            },
+            "/chunk-chapters": {
+                "description": "Batch chunking for multiple chapters",
+                "input": "Multiple chapters from Step 2",
+                "output": "Chunks for each chapter",
+                "use_case": "For processing multiple chapters at once"
             },
             "/ui": {
-                "description": "Enhanced web interface with preview modal and copy options",
-                "input": "Copy-paste text with parameter selection",
-                "output": "Chunks with preview and multiple copy formats",
-                "use_case": "For easy manual workflow with preview capabilities"
+                "description": "Enhanced web interface with preview and copy options",
+                "input": "Interactive form with real-time preview",
+                "output": "Visual chunks with multiple export formats",
+                "use_case": "User-friendly interface for manual workflow"
             }
         },
         "workflow": [
             "1. Copy cleaned text from Step 2",
-            "2. Choose chunking method (Sentence or Recursive)",
+            "2. Choose chunking method (sentence, recursive, or both for comparison)",
             "3. Set chunk size and overlap parameters",
             "4. Preview individual chunks in modal",
             "5. Copy chunks to Step 4 in preferred format"
         ],
         "chunking_methods": {
             "sentence": "Respects sentence boundaries, better for natural language",
-            "recursive": "Splits by paragraphs→sentences→words, better for consistent sizes"
+            "recursive": "Splits by paragraphs→sentences→words, better for consistent sizes",
+            "both": "Returns both methods for comparison and selection"
         },
         "copy_formats": {
             "simple": "Plain text separated by newlines",

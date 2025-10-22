@@ -1,6 +1,6 @@
 import re
 from typing import List, Tuple, Dict, Any
-from langchain.text_splitter import SpacyTextSplitter, RecursiveCharacterTextSplitter
+from langchain_text_splitters import SpacyTextSplitter, RecursiveCharacterTextSplitter
 
 class Chunker:
     """Service untuk memecah teks menjadi chunk-chunk yang sesuai untuk embedding"""

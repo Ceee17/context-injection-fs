@@ -4,9 +4,10 @@ pymupdf
 cohere
 psycopg2-binary
 langchain
+langchain-text-splitters
 tiktoken
 spacy
 python-multipart
 pydantic
 PyMuPDF
-dotenv
+python-dotenv
