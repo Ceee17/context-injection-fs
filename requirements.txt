@@ -11,3 +11,5 @@ python-multipart
 pydantic
 PyMuPDF
 python-dotenv
+reportlab
+weasyprint
