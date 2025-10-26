@@ -286,7 +286,7 @@ async def get_dashboard():
                     <div class="workflow-arrow">→</div>
                     <div class="workflow-step">🧹 Bersihkan</div>
                     <div class="workflow-arrow">→</div>
-                    <div class="workflow-step">⚡ Bagi Teks</div>
+                    <div class="workflow-step">⚡ Chunk Teks</div>
                     <div class="workflow-arrow">→</div>
                     <div class="workflow-step">🎯 Simpan Database</div>
                 </div>
@@ -317,12 +317,12 @@ async def get_dashboard():
 
                 <div class="step-card">
                     <div class="step-number">⚡</div>
-                    <div class="step-title">Langkah 3: Bagi Teks</div>
+                    <div class="step-title">Langkah 3: Chunk Teks</div>
                     <div class="step-description">
                         Bagi teks menjadi potongan-potongan optimal untuk embedding. Pilih metode yang sesuai dengan jenis dokumen.
                     </div>
                     <div class="step-button">
-                        <a href="/step3/ui" class="btn btn-warning">Bagi Teks</a>
+                        <a href="/step3/ui" class="btn btn-warning">Chunk Teks</a>
                     </div>
                 </div>
 

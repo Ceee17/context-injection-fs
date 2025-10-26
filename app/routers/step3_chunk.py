@@ -309,7 +309,6 @@ async def get_chunking_ui():
                     <select id="method">
                         <option value="sentence">Sentence (sentence-based)</option>
                         <option value="recursive">Recursive (paragraph-sentence-word)</option>
-                        <option value="both">Both Methods (compare results)</option>
                     </select>
                     
                     <label><strong>Chunk Size:</strong></label>
@@ -722,7 +721,6 @@ async def get_step3_help():
         "chunking_methods": {
             "sentence": "Respects sentence boundaries, better for natural language",
             "recursive": "Splits by paragraphs→sentences→words, better for consistent sizes",
-            "both": "Returns both methods for comparison and selection"
         },
         "copy_formats": {
             "simple": "Plain text separated by newlines",

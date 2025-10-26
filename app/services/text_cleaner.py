@@ -127,7 +127,7 @@ class TextCleaner:
         text = self.remove_repeated_lines(text)
         text = self.normalize_symbols(text)
         text = self.remove_figure_table_captions(text)
-        text = self.remove_lines_with_excessive_symbols(text)  # New function added
+        text = self.remove_lines_with_excessive_symbols(text)
         text = self.remove_index_section(text)
         text = self.remove_answer_keys_section(text)
         return text.strip()

@@ -320,7 +320,7 @@ async def get_manual():
                 <ul>
                     <li><strong>Langkah 1:</strong> 📄 Ekstrak Teks PDF</li>
                     <li><strong>Langkah 2:</strong> 🧹 Bersihkan Teks</li>
-                    <li><strong>Langkah 3:</strong> ⚡ Bagi Teks</li>
+                    <li><strong>Langkah 3:</strong> ⚡ Chunk Teks</li>
                     <li><strong>Langkah 4:</strong> 🎯 Embedding dan Simpan</li>
                 </ul>
             </div>
@@ -771,7 +771,7 @@ async def download_manual_pdf():
     story.append(Paragraph("Di halaman utama, Anda akan melihat 4 langkah pemrosesan:", normal_style))
     story.append(Paragraph("• Langkah 1: Ekstrak Teks PDF", normal_style))
     story.append(Paragraph("• Langkah 2: Bersihkan Teks", normal_style))
-    story.append(Paragraph("• Langkah 3: Bagi Teks", normal_style))
+    story.append(Paragraph("• Langkah 3: Chunk Teks", normal_style))
     story.append(Paragraph("• Langkah 4: Embedding dan Simpan", normal_style))
     
     story.append(PageBreak())
