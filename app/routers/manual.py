@@ -403,7 +403,7 @@ async def get_manual():
 
                 <div class="screenshot-placeholder">
                     <span class="placeholder-text">[Screenshot: Hasil sebelum dan sesudah pembersihan teks]</span>
-                    <img src="/static/screenshots/step2-before-after.png" alt="Before and After Text Cleaning">
+                    <img src="/static/screenshots/Hasil sebelum dan sesudah pembersihan teks.png" alt="Before and After Text Cleaning">
                 </div>
             </div>
 
@@ -440,7 +440,7 @@ async def get_manual():
 
                 <div class="screenshot-placeholder">
                     <span class="placeholder-text">[Screenshot: Hasil chunking dengan statistik jumlah chunks]</span>
-                    <img src="/static/screenshots/step3-results.png" alt="Chunking Results with Statistics">
+                    <img src="/static/screenshots/preview-chunking.png" alt="Chunking Results with Statistics">
                 </div>
             </div>
 
@@ -472,10 +472,6 @@ async def get_manual():
                     <li>Anda mendapat konfirmasi dan statistik</li>
                 </ol>
 
-                <div class="screenshot-placeholder">
-                    <span class="placeholder-text">[Screenshot: Hasil akhir dengan statistik embedding yang berhasil disimpan]</span>
-                    <img src="/static/screenshots/step4-results.png" alt="Final Results with Embedding Statistics">
-                </div>
             </div>
 
             <div class="section" id="alur">
@@ -557,8 +553,6 @@ async def get_manual():
                 <ul>
                     <li><strong>Untuk buku pelajaran:</strong> Chunk size 400-500, Overlap 75-100</li>
                     <li><strong>Untuk artikel ilmiah:</strong> Chunk size 300-400, Overlap 50-75</li>
-                    <li><strong>Untuk dokumen teknis:</strong> Recursive chunking lebih baik</li>
-                    <li><strong>Untuk teks naratif:</strong> Sentence chunking lebih cocok</li>
                 </ul>
 
                 <h3>Penggunaan Chatbot Bonibot</h3>
@@ -694,6 +688,8 @@ async def download_manual_pdf():
     story.append(Paragraph("Panduan Lengkap Mengubah PDF menjadi Vector Database", normal_style))
     story.append(Spacer(1, 12))
     story.append(Paragraph(f"Dibuat pada {datetime.datetime.now().strftime('%d %B %Y')}", normal_style))
+    story.append(Spacer(1, 12))
+    story.append(Paragraph("Jessen Chayadi - 535220023", normal_style))
     story.append(PageBreak())
     
     # Daftar Isi
@@ -933,9 +929,9 @@ async def download_manual_pdf():
         normal_style
     ))
     
-    # Add step 4 results screenshot
-    add_image_to_story(story, "app/static/screenshots/step4.png", 
-                      "Hasil akhir dengan statistik embedding yang berhasil disimpan", normal_style)
+    # # Add step 4 results screenshot
+    # add_image_to_story(story, "app/static/screenshots/step4.png", 
+    #                   "Hasil akhir dengan statistik embedding yang berhasil disimpan", normal_style)
     
     story.append(PageBreak())
     
@@ -967,7 +963,7 @@ async def download_manual_pdf():
     story.append(Paragraph("• Langkah 1: 1-3 menit", normal_style))
     story.append(Paragraph("• Langkah 2: 30 detik - 1 menit", normal_style))
     story.append(Paragraph("• Langkah 3: 1-2 menit", normal_style))
-    story.append(Paragraph("• Langkah 4: 2-10 menit", normal_style))
+    story.append(Paragraph("• Langkah 4: 1-10 menit", normal_style))
     
     story.append(PageBreak())
     
@@ -1005,8 +1001,8 @@ async def download_manual_pdf():
     story.append(Paragraph("Rekomendasi Parameter", subheading_style))
     story.append(Paragraph("• Untuk buku pelajaran: Chunk size 400-500, Overlap 75-100", normal_style))
     story.append(Paragraph("• Untuk artikel ilmiah: Chunk size 300-400, Overlap 50-75", normal_style))
-    story.append(Paragraph("• Untuk dokumen teknis: Recursive chunking lebih baik", normal_style))
-    story.append(Paragraph("• Untuk teks naratif: Sentence chunking lebih cocok", normal_style))
+    # story.append(Paragraph("• Untuk dokumen teknis: Recursive chunking lebih baik", normal_style))
+    # story.append(Paragraph("• Untuk teks naratif: Sentence chunking lebih cocok", normal_style))
     story.append(Spacer(1, 12))
     
     story.append(Paragraph("Penggunaan Chatbot Bonibot", subheading_style))
@@ -1029,6 +1025,17 @@ async def download_manual_pdf():
     story.append(Spacer(1, 12))
     story.append(Paragraph(
         f"Manual Versi 1.0 | Dibuat pada {datetime.datetime.now().strftime('%d %B %Y')}",
+        normal_style
+    ))
+    story.append(Spacer(1, 12))
+    story.append(Paragraph(
+        f"Jessen Chayadi - 535220023",
+        normal_style
+    ))
+    
+    story.append(Spacer(1, 12))
+    story.append(Paragraph(
+        f"https://www.skripsi.ceee17.xyz/manual/",
         normal_style
     ))
     
