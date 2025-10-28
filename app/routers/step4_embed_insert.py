@@ -224,7 +224,6 @@ async def step4_ui():
                             <p><strong>Grade Level:</strong> ${result.metadata?.grade_level || 'Not specified'}</p>
                             <p><strong>File Name:</strong> ${result.metadata?.file_name || 'Not specified'}</p>
                             <p><strong>Total Length:</strong> ${result.total_length || 'N/A'}</p>
-                            <p><strong>Created At:</strong> ${result.created_at || 'N/A'}</p>
                             <div style="margin-top: 15px; padding: 10px; background: #e7f3ff; border-radius: 4px;">
                                 <strong>🎉 Your document is now ready for semantic search!</strong><br>
                                 <small>You can now build applications that search and retrieve relevant chunks from your database.</small>

@@ -271,9 +271,10 @@ async def get_manual():
                     <li><a href="#langkah2">4. Langkah 2: Pembersihan Teks</a></li>
                     <li><a href="#langkah3">5. Langkah 3: Pembagian Teks</a></li>
                     <li><a href="#langkah4">6. Langkah 4: Embedding dan Penyimpanan</a></li>
-                    <li><a href="#alur">7. Alur Kerja Lengkap</a></li>
-                    <li><a href="#troubleshoot">8. Mengatasi Masalah</a></li>
-                    <li><a href="#tips">9. Tips dan Trik</a></li>
+                    <li><a href="#langkah5">7. Langkah 5: Jalankan Workflow N8n</a></li>
+                    <li><a href="#alur">8. Alur Kerja Lengkap</a></li>
+                    <li><a href="#troubleshoot">9. Mengatasi Masalah</a></li>
+                    <li><a href="#tips">10. Tips dan Trik</a></li>
                 </ul>
             </div>
 
@@ -287,7 +288,7 @@ async def get_manual():
                 <h3>Cara Kerja Sistem</h3>
                 <div class="workflow">
                     <strong>Alur Pemrosesan:</strong><br>
-                    PDF → Ekstrak Teks → Bersihkan Teks → Bagi Menjadi Potongan → Buat Embedding → Simpan ke Database
+                    PDF → Ekstrak Teks → Bersihkan Teks → Bagi Menjadi Potongan → Buat Embedding → Simpan ke Database → Jalankan Workflow N8n (Context Injection)
                 </div>
 
                 <h3>Fitur Utama</h3>
@@ -331,8 +332,8 @@ async def get_manual():
                 <h3>Tujuan</h3>
                 <p>Mengambil teks dari file PDF untuk diproses di langkah selanjutnya.</p>
 
-                <h3>Metode Simple (Sederhana)</h3>
-                <p><strong>Cocok untuk:</strong> Dokumen sederhana, artikel, jurnal</p>
+                <h3>Ekstraks Teks Sederhana</h3>
+                <p><>Extract semua teks dari PDF</p>
                 
                 <div class="screenshot-placeholder">
                     <span class="placeholder-text">[Screenshot: Form upload PDF di Simple Extraction]</span>
@@ -367,6 +368,14 @@ async def get_manual():
                 <div class="tip">
                     <strong>Tips:</strong> Page Offset adalah selisih antara nomor halaman di PDF dengan nomor halaman di buku. Misalnya jika Bab 1 ada di halaman 10 di PDF tapi di buku tertulis halaman 2, maka offset = 8.
                 </div>
+   
+                <h3>Hasil dari Step 1</h3>
+                
+                <div class="screenshot-placeholder">
+                    <span class="placeholder-text">[Screenshot: Step 1 Result]</span>
+                    <img src="/static/screenshots/step1-result.png" alt="step 1 result">
+                </div>
+   
             </div>
 
             <div class="section" id="langkah2">
@@ -472,10 +481,32 @@ async def get_manual():
                     <li>Anda mendapat konfirmasi dan statistik</li>
                 </ol>
 
+                <h3>Data Berhasil Disimpan pada Supabase</h3>
+
+                <div class="screenshot-placeholder">
+                    <span class="placeholder-text">[Screenshot: Pesan Step 4 Berhasil]</span>
+                    <img src="/static/screenshots/step4-result.png" alt="Step 4 Result">
+                </div>
+
+                <div class="screenshot-placeholder">
+                    <span class="placeholder-text">[Screenshot: Hasil di Supabase]</span>
+                    <img src="/static/screenshots/supabase.png" alt="Supabase Database Result">
+                </div>
+                
             </div>
 
             <div class="section" id="alur">
-                <h2>7. Alur Kerja Lengkap</h2>
+                <h2>7.  Langkah 5: Context Injection (Dilanjutkan pada N8n)</h2>
+
+                <h3>Jalankan Workflow pada N8n(https://grub-robust-positively.ngrok-free.app/workflow/LZC8htopQ2YSL21f)</h3>
+                <div class="screenshot-placeholder">
+                    <span class="placeholder-text">[Screenshot: n8n Workflow]</span>
+                    <img src="/static/screenshots/n8n.png" alt="n8n Workflow">
+                </div>
+            </div>
+
+            <div class="section" id="alur">
+                <h2>8. Alur Kerja Lengkap</h2>
                 
                 <h3>Untuk Dokumen Sederhana</h3>
                 <div class="workflow">
@@ -483,6 +514,7 @@ async def get_manual():
                     <p><strong>Langkah 2:</strong> Standard cleaning → Copy teks bersih</p>
                     <p><strong>Langkah 3:</strong> Sentence chunking → Copy untuk Langkah 4</p>
                     <p><strong>Langkah 4:</strong> Isi metadata → Generate embedding</p>
+                    <p><strong>Langkah 5:</strong> Jalankan Workflow N8n (https://grub-robust-positively.ngrok-free.app/workflow/LZC8htopQ2YSL21f) </p>
                 </div>
 
                 <h3>Untuk Buku Pelajaran</h3>
@@ -491,6 +523,7 @@ async def get_manual():
                     <p><strong>Langkah 2:</strong> Standard cleaning → Copy teks bersih</p>
                     <p><strong>Langkah 3:</strong> Coba kedua metode → Pilih yang terbaik → Copy untuk Langkah 4</p>
                     <p><strong>Langkah 4:</strong> Isi metadata lengkap → Generate embedding</p>
+                    <p><strong>Langkah 5:</strong> Jalankan Workflow N8n (https://grub-robust-positively.ngrok-free.app/workflow/LZC8htopQ2YSL21f) </p>
                 </div>
 
                 <h3>Perkiraan Waktu</h3>
@@ -499,11 +532,12 @@ async def get_manual():
                     <li><strong>Langkah 2:</strong> 30 detik - 1 menit</li>
                     <li><strong>Langkah 3:</strong> 1-2 menit</li>
                     <li><strong>Langkah 4:</strong> 2-10 menit</li>
+                    <li><strong>Langkah 5:</strong> +- 1 Jam (978 Data)</li>
                 </ul>
             </div>
 
             <div class="section" id="troubleshoot">
-                <h2>8. Mengatasi Masalah</h2>
+                <h2>9. Mengatasi Masalah</h2>
                 
                 <h3>Masalah Umum dan Solusi</h3>
 
@@ -536,7 +570,7 @@ async def get_manual():
             </div>
 
             <div class="section" id="tips">
-                <h2>9. Tips dan Trik</h2>
+                <h2>10. Tips dan Trik</h2>
                 
                 <h3>Tips Terbaik</h3>
                 <div class="tip">
@@ -686,8 +720,6 @@ async def download_manual_pdf():
     story.append(Paragraph("Context Injection Processing Pipeline", heading_style))
     story.append(Spacer(1, 12))
     story.append(Paragraph("Panduan Lengkap Mengubah PDF menjadi Vector Database", normal_style))
-    story.append(Spacer(1, 12))
-    story.append(Paragraph(f"Dibuat pada {datetime.datetime.now().strftime('%d %B %Y')}", normal_style))
     story.append(Spacer(1, 12))
     story.append(Paragraph("Jessen Chayadi - 535220023", normal_style))
     story.append(PageBreak())
