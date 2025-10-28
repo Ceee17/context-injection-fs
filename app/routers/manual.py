@@ -735,9 +735,10 @@ async def download_manual_pdf():
         "4. Langkah 2: Pembersihan Teks",
         "5. Langkah 3: Pembagian Teks",
         "6. Langkah 4: Embedding dan Penyimpanan",
-        "7. Alur Kerja Lengkap",
-        "8. Mengatasi Masalah",
-        "9. Tips dan Trik"
+        "7. Langkah 5: Jalankan Workflow N8n",
+        "8. Alur Kerja Lengkap",
+        "9. Mengatasi Masalah",
+        "10. Tips dan Trik"
     ]
     
     for item in toc_items:
@@ -760,7 +761,7 @@ async def download_manual_pdf():
     
     story.append(Paragraph("Cara Kerja Sistem", subheading_style))
     story.append(Paragraph(
-        "PDF → Ekstrak Teks → Bersihkan Teks → Bagi Menjadi Potongan → Buat Embedding → Simpan ke Database",
+        "PDF → Ekstrak Teks → Bersihkan Teks → Bagi Menjadi Potongan → Buat Embedding → Simpan ke Database → Jalankan Workflow N8n (Context Injection)",
         normal_style
     ))
     story.append(Spacer(1, 12))
@@ -815,8 +816,8 @@ async def download_manual_pdf():
     ))
     story.append(Spacer(1, 12))
     
-    story.append(Paragraph("Metode Simple (Sederhana)", subheading_style))
-    story.append(Paragraph("Cocok untuk: Dokumen sederhana, artikel, jurnal", normal_style))
+    story.append(Paragraph("Ekstraksi Teks Sederhana", subheading_style))
+    story.append(Paragraph("Extract semua teks dari PDF", normal_style))
     
     # Add simple extraction screenshot
     add_image_to_story(story, "app/static/screenshots/step1.png", 
@@ -847,6 +848,20 @@ async def download_manual_pdf():
         "6. Copy hasil untuk Step 2",
         normal_style
     ))
+    story.append(Spacer(1, 12))
+    
+    story.append(Paragraph(
+        "Tips: Page Offset adalah selisih antara nomor halaman di PDF dengan nomor halaman di buku. "
+        "Misalnya jika Bab 1 ada di halaman 10 di PDF tapi di buku tertulis halaman 2, maka offset = 8.",
+        normal_style
+    ))
+    story.append(Spacer(1, 12))
+    
+    story.append(Paragraph("Hasil dari Step 1", subheading_style))
+    
+    # Add step 1 result screenshot
+    add_image_to_story(story, "app/static/screenshots/step1-result.png", 
+                      "Step 1 Result", normal_style)
     
     story.append(PageBreak())
     
@@ -891,6 +906,10 @@ async def download_manual_pdf():
     for item in cleaning_items:
         story.append(Paragraph(f"• {item}", normal_style))
     
+    # Add before/after cleaning comparison screenshot
+    add_image_to_story(story, "app/static/screenshots/Hasil sebelum dan sesudah pembersihan teks.png", 
+                      "Contoh hasil pembersihan teks", normal_style)
+    
     story.append(PageBreak())
     
     # Bagian 5: Langkah 3
@@ -928,7 +947,9 @@ async def download_manual_pdf():
         normal_style
     ))
     
-    story.append(PageBreak())
+    # Add chunking results screenshot
+    add_image_to_story(story, "app/static/screenshots/preview-chunking.png", 
+                      "Preview Hasil Chunk", normal_style)
     
     # Bagian 6: Langkah 4
     story.append(Paragraph("6. Langkah 4: Embedding dan Penyimpanan", heading_style))
@@ -960,15 +981,39 @@ async def download_manual_pdf():
         "4. Anda mendapat konfirmasi dan statistik",
         normal_style
     ))
+    story.append(Spacer(1, 12))
     
-    # # Add step 4 results screenshot
-    # add_image_to_story(story, "app/static/screenshots/step4.png", 
-    #                   "Hasil akhir dengan statistik embedding yang berhasil disimpan", normal_style)
+    story.append(Paragraph("Data Berhasil Disimpan pada Supabase", subheading_style))
+    
+    # Add step 4 result screenshots
+    add_image_to_story(story, "app/static/screenshots/step4-result.png", 
+                      "Pesan Step 4 Berhasil", normal_style)
+    
+    add_image_to_story(story, "app/static/screenshots/supabase.png", 
+                      "Hasil di Supabase", normal_style)
     
     story.append(PageBreak())
     
-    # Bagian 7: Alur Kerja
-    story.append(Paragraph("7. Alur Kerja Lengkap", heading_style))
+    # Bagian 7: Langkah 5
+    story.append(Paragraph("7. Langkah 5: Context Injection (Dilanjutkan pada N8n)", heading_style))
+    story.append(Spacer(1, 12))
+    
+    story.append(Paragraph("Jalankan Workflow pada N8n", subheading_style))
+    story.append(Paragraph(
+        "Setelah data berhasil disimpan ke database, langkah selanjutnya adalah menjalankan workflow N8n "
+        "untuk melakukan context injection. Akses workflow di: "
+        "https://grub-robust-positively.ngrok-free.app/workflow/LZC8htopQ2YSL21f",
+        normal_style
+    ))
+    
+    # Add N8n workflow screenshot
+    add_image_to_story(story, "app/static/screenshots/n8n.png", 
+                      "n8n Workflow", normal_style)
+    
+    story.append(PageBreak())
+    
+    # Bagian 8: Alur Kerja
+    story.append(Paragraph("8. Alur Kerja Lengkap", heading_style))
     story.append(Spacer(1, 12))
     
     story.append(Paragraph("Untuk Dokumen Sederhana", subheading_style))
@@ -976,7 +1021,8 @@ async def download_manual_pdf():
         "Langkah 1: Simple Extraction → Upload PDF → Copy teks<br/>"
         "Langkah 2: Standard cleaning → Copy teks bersih<br/>"
         "Langkah 3: Sentence chunking → Copy untuk Langkah 4<br/>"
-        "Langkah 4: Isi metadata → Generate embedding",
+        "Langkah 4: Isi metadata → Generate embedding<br/>"
+        "Langkah 5: Jalankan Workflow N8n (https://grub-robust-positively.ngrok-free.app/workflow/LZC8htopQ2YSL21f)",
         normal_style
     ))
     story.append(Spacer(1, 12))
@@ -986,7 +1032,8 @@ async def download_manual_pdf():
         "Langkah 1: Chapter Extraction → Definisikan bab → Copy teks terstruktur<br/>"
         "Langkah 2: Standard cleaning → Copy teks bersih<br/>"
         "Langkah 3: Coba kedua metode → Pilih yang terbaik → Copy untuk Langkah 4<br/>"
-        "Langkah 4: Isi metadata lengkap → Generate embedding",
+        "Langkah 4: Isi metadata lengkap → Generate embedding<br/>"
+        "Langkah 5: Jalankan Workflow N8n (https://grub-robust-positively.ngrok-free.app/workflow/LZC8htopQ2YSL21f)",
         normal_style
     ))
     story.append(Spacer(1, 12))
@@ -995,12 +1042,13 @@ async def download_manual_pdf():
     story.append(Paragraph("• Langkah 1: 1-3 menit", normal_style))
     story.append(Paragraph("• Langkah 2: 30 detik - 1 menit", normal_style))
     story.append(Paragraph("• Langkah 3: 1-2 menit", normal_style))
-    story.append(Paragraph("• Langkah 4: 1-10 menit", normal_style))
+    story.append(Paragraph("• Langkah 4: 2-10 menit", normal_style))
+    story.append(Paragraph("• Langkah 5: +- 1 Jam (978 Data)", normal_style))
     
     story.append(PageBreak())
     
-    # Bagian 8: Mengatasi Masalah
-    story.append(Paragraph("8. Mengatasi Masalah", heading_style))
+    # Bagian 9: Mengatasi Masalah
+    story.append(Paragraph("9. Mengatasi Masalah", heading_style))
     story.append(Spacer(1, 12))
     
     story.append(Paragraph("Masalah Umum dan Solusi", subheading_style))
@@ -1018,16 +1066,24 @@ async def download_manual_pdf():
     story.append(Paragraph("• Coba metode ekstraksi yang berbeda", normal_style))
     story.append(Spacer(1, 8))
     
+    story.append(Paragraph("Hasil Chunking Tidak Sesuai", subheading_style))
+    story.append(Paragraph("• Coba ubah ukuran chunk size", normal_style))
+    story.append(Paragraph("• Ganti metode chunking", normal_style))
+    story.append(Paragraph("• Periksa apakah teks sudah dibersihkan dengan baik", normal_style))
+    story.append(Spacer(1, 8))
+    
+    story.append(PageBreak())
+    
+    # Bagian 10: Tips dan Trik
+    story.append(Paragraph("10. Tips dan Trik", heading_style))
+    story.append(Spacer(1, 12))
+    
     story.append(Paragraph("Tips Terbaik", subheading_style))
     story.append(Paragraph("• Mulai dengan dokumen kecil untuk test", normal_style))
     story.append(Paragraph("• Simpan progress: Copy hasil dari setiap langkah", normal_style))
     story.append(Paragraph("• Gunakan nama yang jelas untuk tabel dan metadata", normal_style))
     story.append(Paragraph("• Test berbagai parameter untuk hasil optimal", normal_style))
-    
-    story.append(PageBreak())
-    
-    # Bagian 9: Tips dan Trik
-    story.append(Paragraph("9. Tips dan Trik", heading_style))
+    story.append(Paragraph("• Dokumentasikan setting yang berhasil untuk dokumen serupa", normal_style))
     story.append(Spacer(1, 12))
     
     story.append(Paragraph("Rekomendasi Parameter", subheading_style))
