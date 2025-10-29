@@ -344,7 +344,10 @@ async def get_dashboard():
                     <a href="/manual" class="btn">📖 Buku Manual</a>
                     <a href="/manual/download-pdf" class="btn btn-success">📥 Unduh Manual PDF</a>
                     <a href="/docs" class="btn btn-info">📋 API Documentation</a>
-                    <a href="https://www.bonibot.ceee17.xyz/" class="btn btn-chatbot" target="_blank">
+                    <a href="https://grub-robust-positively.ngrok-free.app/workflow/LZC8htopQ2YSL21f" class="btn btn-chatbot" target="_blank">
+                        🛠️ Buka Workflow N8n
+                    </a>
+                    <a href="https://www.bonibot.ceee17.xyz/" class="btn" target="_blank">
                         🤖 Buka Bonibot Chatbot
                     </a>
                 </div>
