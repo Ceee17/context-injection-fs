@@ -98,57 +98,32 @@ async def extract_pdf_by_chapter(
         
         if len(content) == 0:
             raise HTTPException(status_code=400, detail="PDF file is empty")
-        
-        # Open PDF document
-        import fitz
-        pdf_document = fitz.open(stream=content, filetype="pdf")
-        
-        # Convert to dict format for text_cleaner
-        chapter_dict = [
-            {
-                "bab": ch.bab,
-                "judul": ch.judul,
-                "halaman_buku": ch.halaman_buku
-            }
-            for ch in chapters
-        ]
-        
-        # Extract per chapter (raw text, no cleaning yet)
-        extracted_chapters = []
-        
-        for i, chapter in enumerate(chapter_dict):
-            start_page = chapter["halaman_buku"] + offset
-            end_page = (chapter_dict[i + 1]["halaman_buku"] + offset - 1) if i + 1 < len(chapter_dict) else len(pdf_document)
-            
-            raw_text = ""
-            for page_num in range(start_page, end_page):
-                if page_num < len(pdf_document):
-                    page = pdf_document.load_page(page_num)
-                    raw_text += page.get_text() + "\n"
-            
-            extracted_chapters.append({
-                "bab": chapter["bab"],
-                "judul": chapter["judul"],
-                "raw_text": raw_text,
-                "start_page": start_page,
-                "end_page": end_page - 1,
-                "character_count": len(raw_text)
-            })
-        
-        pdf_document.close()
-        
-        total_characters = sum(ch["character_count"] for ch in extracted_chapters)
-        
-        logger.info(f"Successfully extracted {len(extracted_chapters)} chapters from {file.filename}")
-        
+
+        chapter_dicts = [chapter.dict() for chapter in chapters]
+
+        service_result = await pdf_extractor.extract_text_by_chapters(
+            content,
+            chapter_dicts,
+            offset,
+        )
+
+        logger.info(
+            "Successfully extracted %d chapters from %s",
+            len(service_result["chapters"]),
+            file.filename,
+        )
+
         return ChapterExtractResponse(
             filename=file.filename,
-            chapters=extracted_chapters,
-            total_chapters=len(extracted_chapters),
-            total_characters=total_characters,
+            chapters=service_result["chapters"],
+            total_chapters=len(service_result["chapters"]),
+            total_characters=service_result["total_characters"],
             status="success"
         )
         
+    except ValueError as e:
+        logger.error(f"Invalid input while extracting chapters for {file.filename}: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         logger.error(f"Error extracting PDF by chapters {file.filename}: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Chapter extraction error: {str(e)}")
