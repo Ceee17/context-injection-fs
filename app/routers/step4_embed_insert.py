@@ -69,8 +69,16 @@ async def step4_ui():
             .result { background: #f8f9fa; padding: 15px; border-radius: 4px; margin: 15px 0; border-left: 4px solid #007bff; }
             .error { border-left-color: #dc3545; background: #f8d7da; }
             .success { border-left-color: #28a745; background: #d4edda; }
-            pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; }
             small { color: #6c757d; display: block; margin-top: 5px; }
+            .metadata-card { background: #f0f7ff; border: 1px solid #cfe2ff; border-radius: 6px; padding: 15px; margin: 20px 0; }
+            .metadata-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+            .readonly-badge { font-size: 12px; background: #0056b3; color: white; padding: 3px 8px; border-radius: 999px; }
+            .metadata-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+            .metadata-item { background: #fff; border: 1px solid #dde6f3; border-radius: 4px; padding: 10px; }
+            .metadata-label { display: block; font-size: 12px; text-transform: uppercase; color: #5f6b7a; margin-bottom: 4px; letter-spacing: 0.5px; }
+            .metadata-value { font-size: 15px; color: #1b2b3a; word-break: break-word; }
+            .metadata-warning { color: #c0392b; font-size: 13px; margin-top: 10px; }
+            .hint { color: #6c757d; font-size: 13px; }
         </style>
     </head>
     <body>
@@ -90,9 +98,9 @@ async def step4_ui():
             <h3>📋 Use Step 3 JSON Output</h3>
             <p>Paste the JSON you downloaded from Step 3 here:</p>
                 
-                <div class="form-group">
-                    <label for="simpleJson">Step 3 JSON Output:</label>
-                    <textarea id="simpleJson" placeholder='Paste your Step 3 JSON here, e.g.:
+            <div class="form-group">
+                <label for="simpleJson">Step 3 JSON Output:</label>
+                <textarea id="simpleJson" placeholder='Paste your Step 3 JSON here, e.g.:
 {
   "chunks": [
     {
@@ -108,61 +116,75 @@ async def step4_ui():
   "total_length": 290881,
   "created_at": "2025-10-07T04:08:32.154Z"
 }'></textarea>
-                </div>
-                
-                <div class="form-group">
-                    <label for="simpleTableName">Table Name:</label>
-                    <input type="text" id="simpleTableName" placeholder="e.g., my_document" />
-                </div>
-                
-                <div class="form-group">
-                    <label for="chunkingMethod">Chunking Method Used:</label>
-                    <select id="chunkingMethod">
-                        <option value="sentence">Sentence-based Chunking</option>
-                        <option value="recursive">Recursive Character Chunking</option>
-                    </select>
-                    <small>Select which chunking method you used in Step 3</small>
-                </div>
-                
-                <div class="form-group">
-                    <label for="subjectName">Subject Name:</label>
-                    <input type="text" id="subjectName" placeholder="e.g., Mathematics, Physics, Biology" />
-                    <small>The subject/course this document belongs to</small>
-                </div>
-                
-                <div class="form-group">
-                    <label for="gradeLevel">Grade Level:</label>
-                    <input type="text" id="gradeLevel" placeholder="e.g., Grade 10, University Level 1, High School" />
-                    <small>The educational level this content is intended for</small>
-                </div>
-                
-                <div class="form-group">
-                    <label for="fileName">File Name:</label>
-                    <input type="text" id="fileName" placeholder="e.g., Chapter1_Introduction.pdf" />
-                    <small>Original filename of the document</small>
-                </div>
-                
-                <button onclick="processSimple()">🚀 Generate Embeddings & Insert</button>
-                <button onclick="clearSimple()" class="secondary">Clear</button>
             </div>
+
+            <div class="metadata-card">
+                <div class="metadata-card-header">
+                    <h4 style="margin: 0;">📝 Document Metadata</h4>
+                    <span class="readonly-badge">Read-only · captured in Steps 1 &amp; 3</span>
+                </div>
+                <div class="metadata-grid">
+                    <div class="metadata-item">
+                        <span class="metadata-label">Subject</span>
+                        <span class="metadata-value" id="displaySubject">—</span>
+                    </div>
+                    <div class="metadata-item">
+                        <span class="metadata-label">Grade Level</span>
+                        <span class="metadata-value" id="displayGrade">—</span>
+                    </div>
+                    <div class="metadata-item">
+                        <span class="metadata-label">E-book Title</span>
+                        <span class="metadata-value" id="displayEbook">—</span>
+                    </div>
+                    <div class="metadata-item">
+                        <span class="metadata-label">File Name</span>
+                        <span class="metadata-value" id="displayFile">—</span>
+                    </div>
+                    <div class="metadata-item">
+                        <span class="metadata-label">Chunking Method</span>
+                        <span class="metadata-value" id="displayChunkMethod">—</span>
+                    </div>
+                </div>
+                <div class="metadata-warning" id="metadataWarning" style="display: none;">
+                    Chunking method not detected yet. Run Step 3 and choose a method before embedding.
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="simpleTableName">Supabase Table:</label>
+                <select id="simpleTableName">
+                    <option value="">Loading tables...</option>
+                </select>
+                <small class="hint">Tables are fetched from Supabase. Choose “Use custom table name” if you need to type a new one.</small>
+            </div>
+
+            <div class="form-group" id="customTableContainer" style="display: none;">
+                <label for="customTableName">Custom Table Name:</label>
+                <input type="text" id="customTableName" placeholder="Enter table name, e.g., my_document" />
+            </div>
+
+            <button onclick="processSimple()">🚀 Generate Embeddings & Insert</button>
+            <button onclick="clearSimple()" class="secondary">Clear</button>
+        </div>
         
         <div id="result"></div>
         
         <div style="margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 4px;">
             <h4>📖 Instructions:</h4>
             <ul>
-                <li><strong>Step 3 JSON:</strong> Just paste your Step 3 JSON download and provide a table name</li>
-                <li><strong>Table Name:</strong> Will be used as the database table name for your embeddings</li>
-                <li><strong>Chunking Method:</strong> Select the method you used in Step 3 (affects metadata)</li>
-                <li><strong>Metadata Fields:</strong> Subject name, grade level, and file name help organize your documents</li>
-                <li><strong>Results:</strong> You'll see insertion statistics and database confirmation</li>
+                <li><strong>Step 3 JSON:</strong> Paste the JSON download produced after chunking.</li>
+                <li><strong>Metadata:</strong> Review the read-only context captured in Step 1.</li>
+                <li><strong>Chunking Method:</strong> Saved automatically from your Step 3 selection.</li>
+                <li><strong>Supabase Table:</strong> Pick an existing table or choose the custom option to type a new one.</li>
+                <li><strong>Results:</strong> You will see embedding counts and database confirmation.</li>
             </ul>
             
-            <h4>📝 Metadata Examples:</h4>
+            <h4>📝 Metadata Tips:</h4>
             <ul>
-                <li><strong>Subject Name:</strong> Mathematics, Physics, Biology, Computer Science</li>
-                <li><strong>Grade Level:</strong> Grade 10, University Level 1, High School, Elementary</li>
-                <li><strong>File Name:</strong> Chapter1_Introduction.pdf, Lesson2_Equations.docx</li>
+                <li><strong>Subject:</strong> Derived from the file name prefix (e.g., <code>pjok</code>).</li>
+                <li><strong>Grade Level:</strong> Parsed from the file name (e.g., <code>6</code>).</li>
+                <li><strong>E-book Title:</strong> Everything after the grade in the file name.</li>
+                <li><strong>Chunking Method:</strong> Comes from the method you chose when chunking in Step 3.</li>
             </ul>
             
             <div style="margin-top: 20px; padding: 15px; background: #e7f3ff; border-radius: 4px;">
@@ -178,54 +200,229 @@ async def step4_ui():
         </div>
 
         <script>
-            async function processSimple() {
-                const jsonText = document.getElementById('simpleJson').value.trim();
-                const tableName = document.getElementById('simpleTableName').value.trim();
-                const chunkingMethod = document.getElementById('chunkingMethod').value;
-                const subjectName = document.getElementById('subjectName').value.trim();
-                const gradeLevel = document.getElementById('gradeLevel').value.trim();
-                const fileName = document.getElementById('fileName').value.trim();
-                
-                if (!jsonText || !tableName) {
-                    showResult('Please provide both JSON data and table name.', 'error');
+            const metadataStorageKey = 'ciPipelineMetadata';
+            const metadataState = {
+                subject_name: '',
+                grade_level: '',
+                ebook_title: '',
+                file_name: '',
+                chunk_method: ''
+            };
+
+            const metadataDisplays = {
+                subject: document.getElementById('displaySubject'),
+                grade: document.getElementById('displayGrade'),
+                ebook: document.getElementById('displayEbook'),
+                file: document.getElementById('displayFile'),
+                chunk: document.getElementById('displayChunkMethod')
+            };
+            const metadataWarning = document.getElementById('metadataWarning');
+            const tableSelect = document.getElementById('simpleTableName');
+            const customTableContainer = document.getElementById('customTableContainer');
+            const customTableInput = document.getElementById('customTableName');
+
+            function readStoredMetadata() {
+                try {
+                    const stored = localStorage.getItem(metadataStorageKey);
+                    return stored ? JSON.parse(stored) : {};
+                } catch (error) {
+                    console.warn('Unable to load metadata for Step 4:', error);
+                    return {};
+                }
+            }
+
+            function formatChunkMethod(method) {
+                switch (method) {
+                    case 'sentence':
+                        return 'Sentence-based Chunking';
+                    case 'recursive':
+                        return 'Recursive Character Chunking';
+                    case 'both':
+                        return 'Combined (Sentence + Recursive)';
+                    default:
+                        return method || '';
+                }
+            }
+
+            function updateMetadataDisplay() {
+                if (metadataDisplays.subject) {
+                    metadataDisplays.subject.textContent = metadataState.subject_name || '—';
+                }
+                if (metadataDisplays.grade) {
+                    metadataDisplays.grade.textContent = metadataState.grade_level || '—';
+                }
+                if (metadataDisplays.ebook) {
+                    metadataDisplays.ebook.textContent = metadataState.ebook_title || '—';
+                }
+                if (metadataDisplays.file) {
+                    metadataDisplays.file.textContent = metadataState.file_name || '—';
+                }
+                if (metadataDisplays.chunk) {
+                    metadataDisplays.chunk.textContent = metadataState.chunk_method
+                        ? formatChunkMethod(metadataState.chunk_method)
+                        : 'Not captured yet — run Step 3 and choose a method';
+                }
+                if (metadataWarning) {
+                    metadataWarning.style.display = metadataState.chunk_method ? 'none' : 'block';
+                }
+            }
+
+            function loadMetadataFromStorage() {
+                const stored = readStoredMetadata();
+                metadataState.subject_name = stored.subject_name || '';
+                metadataState.grade_level = stored.grade_level || '';
+                metadataState.ebook_title = stored.ebook_title || '';
+                metadataState.file_name = stored.file_name || '';
+                metadataState.chunk_method = stored.chunk_method || '';
+                updateMetadataDisplay();
+            }
+
+            async function loadSupabaseTables() {
+                if (!tableSelect) {
                     return;
                 }
-                
+
+                tableSelect.disabled = true;
+                tableSelect.innerHTML = '<option value="">Loading tables...</option>';
+
+                try {
+                    const response = await fetch('/step4/database-info');
+                    if (!response.ok) {
+                        throw new Error('Failed to fetch tables');
+                    }
+
+                    const data = await response.json();
+                    const tables = Array.isArray(data.available_tables) ? data.available_tables : [];
+
+                    tableSelect.innerHTML = '';
+
+                    if (tables.length === 0) {
+                        const emptyOption = document.createElement('option');
+                        emptyOption.value = '';
+                        emptyOption.textContent = 'No tables found';
+                        tableSelect.appendChild(emptyOption);
+                    } else {
+                        const placeholder = document.createElement('option');
+                        placeholder.value = '';
+                        placeholder.textContent = 'Select a table';
+                        tableSelect.appendChild(placeholder);
+
+                        tables.forEach((tableName) => {
+                            const option = document.createElement('option');
+                            option.value = tableName;
+                            option.textContent = tableName;
+                            tableSelect.appendChild(option);
+                        });
+                    }
+
+                    const customOption = document.createElement('option');
+                    customOption.value = '__custom__';
+                    customOption.textContent = '➕ Use custom table name';
+                    tableSelect.appendChild(customOption);
+                } catch (error) {
+                    console.warn('Unable to load tables:', error);
+                    tableSelect.innerHTML = '';
+
+                    const errorOption = document.createElement('option');
+                    errorOption.value = '';
+                    errorOption.textContent = 'Unable to load tables';
+                    tableSelect.appendChild(errorOption);
+
+                    const customOption = document.createElement('option');
+                    customOption.value = '__custom__';
+                    customOption.textContent = '➕ Use custom table name';
+                    tableSelect.appendChild(customOption);
+                } finally {
+                    tableSelect.disabled = false;
+                }
+            }
+
+            if (tableSelect) {
+                tableSelect.addEventListener('change', (event) => {
+                    if (event.target.value === '__custom__') {
+                        if (customTableContainer) {
+                            customTableContainer.style.display = 'block';
+                        }
+                        if (customTableInput) {
+                            customTableInput.focus();
+                        }
+                    } else {
+                        if (customTableContainer) {
+                            customTableContainer.style.display = 'none';
+                        }
+                        if (customTableInput) {
+                            customTableInput.value = '';
+                        }
+                    }
+                });
+            }
+
+            async function processSimple() {
+                const jsonText = document.getElementById('simpleJson').value.trim();
+                const selectedTable = tableSelect ? tableSelect.value : '';
+                const customTableName = customTableInput ? customTableInput.value.trim() : '';
+
+                if (!jsonText) {
+                    showResult('Please provide the JSON data produced in Step 3.', 'error');
+                    return;
+                }
+
+                if (!selectedTable) {
+                    showResult('Please select a Supabase table or choose the custom option.', 'error');
+                    return;
+                }
+
+                let tableName = selectedTable;
+                if (selectedTable === '__custom__') {
+                    if (!customTableName) {
+                        showResult('Enter a custom table name to proceed.', 'error');
+                        return;
+                    }
+                    tableName = customTableName;
+                }
+
+                if (!metadataState.chunk_method) {
+                    showResult('Chunking method not detected. Revisit Step 3, select a method, and generate chunks before embedding.', 'error');
+                    return;
+                }
+
                 try {
                     const jsonData = JSON.parse(jsonText);
                     jsonData.table_name = tableName;
-                    jsonData.chunking_method = chunkingMethod;
-                    
-                    // Add metadata fields
+                    jsonData.chunking_method = metadataState.chunk_method;
                     jsonData.metadata = {
-                        subject_name: subjectName || null,
-                        grade_level: gradeLevel || null,
-                        file_name: fileName || null
+                        subject_name: metadataState.subject_name || null,
+                        grade_level: metadataState.grade_level || null,
+                        ebook_title: metadataState.ebook_title || null,
+                        file_name: metadataState.file_name || null,
+                        chunk_method: metadataState.chunk_method || null
                     };
-                    
+
                     showResult('Processing embeddings... This may take a few moments.', 'info');
-                    
+
                     const response = await fetch('/step4/embed-simple', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(jsonData)
                     });
-                    
+
                     const result = await response.json();
-                    
+
                     if (response.ok) {
+                        const methodLabel = formatChunkMethod(result.method_used || metadataState.chunk_method);
                         showResult(`
                             <h4>✅ Success!</h4>
                             <p><strong>Message:</strong> ${result.message}</p>
                             <p><strong>Chunks Processed:</strong> ${result.chunks_inserted}</p>
                             <p><strong>Table:</strong> ${result.table_name}</p>
-                            <p><strong>Method:</strong> ${result.method_used}</p>
-                            <p><strong>Subject:</strong> ${result.metadata?.subject_name || 'Not specified'}</p>
-                            <p><strong>Grade Level:</strong> ${result.metadata?.grade_level || 'Not specified'}</p>
-                            <p><strong>File Name:</strong> ${result.metadata?.file_name || 'Not specified'}</p>
+                            <p><strong>Chunking Method:</strong> ${methodLabel}</p>
+                            <p><strong>Subject:</strong> ${result.metadata?.subject_name || metadataState.subject_name || 'Not specified'}</p>
+                            <p><strong>Grade Level:</strong> ${result.metadata?.grade_level || metadataState.grade_level || 'Not specified'}</p>
+                            <p><strong>E-book Title:</strong> ${result.metadata?.ebook_title || metadataState.ebook_title || 'Not specified'}</p>
+                            <p><strong>File Name:</strong> ${result.metadata?.file_name || metadataState.file_name || 'Not specified'}</p>
                             <p><strong>Total Length:</strong> ${result.total_length || 'N/A'}</p>
                             <div style="margin-top: 15px; padding: 10px; background: #e7f3ff; border-radius: 4px;">
-                                <strong>🎉 Your document is now ready for semantic search!</strong><br>
+                                <strong>🎉 Your document is ready for semantic search!</strong><br>
                                 <small>You can now build applications that search and retrieve relevant chunks from your database.</small>
                             </div>
                         `, 'success');
@@ -236,26 +433,40 @@ async def step4_ui():
                     showResult(`❌ Error: ${error.message}`, 'error');
                 }
             }
-            
+
             function clearSimple() {
                 document.getElementById('simpleJson').value = '';
-                document.getElementById('simpleTableName').value = '';
-                document.getElementById('chunkingMethod').value = 'sentence';
-                document.getElementById('subjectName').value = '';
-                document.getElementById('gradeLevel').value = '';
-                document.getElementById('fileName').value = '';
+                if (tableSelect && tableSelect.options.length) {
+                    tableSelect.selectedIndex = 0;
+                }
+                if (customTableContainer) {
+                    customTableContainer.style.display = 'none';
+                }
+                if (customTableInput) {
+                    customTableInput.value = '';
+                }
                 clearResult();
             }
-            
+
             function clearResult() {
-                document.getElementById('result').innerHTML = '';
+                const resultDiv = document.getElementById('result');
+                if (resultDiv) {
+                    resultDiv.innerHTML = '';
+                }
             }
-            
+
             function showResult(message, type = 'info') {
                 const resultDiv = document.getElementById('result');
+                if (!resultDiv) {
+                    return;
+                }
                 const className = type === 'error' ? 'result error' : type === 'success' ? 'result success' : 'result';
                 resultDiv.innerHTML = `<div class="${className}">${message}</div>`;
+                resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
+
+            loadMetadataFromStorage();
+            loadSupabaseTables();
         </script>
     </body>
     </html>

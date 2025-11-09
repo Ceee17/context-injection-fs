@@ -387,8 +387,53 @@ async def get_chunking_ui():
         </div>
         
         <script>
+            const metadataStorageKey = 'ciPipelineMetadata';
+
+            function getStoredMetadata() {
+                try {
+                    const stored = localStorage.getItem(metadataStorageKey);
+                    return stored ? JSON.parse(stored) : {};
+                } catch (error) {
+                    console.warn('Unable to read stored metadata:', error);
+                    return {};
+                }
+            }
+
+            let metadataState = Object.assign({
+                file_name: '',
+                subject_name: '',
+                grade_level: '',
+                ebook_title: '',
+                chunk_method: ''
+            }, getStoredMetadata());
+
+            function persistMetadata(updates) {
+                metadataState = { ...metadataState, ...updates };
+                try {
+                    localStorage.setItem(metadataStorageKey, JSON.stringify(metadataState));
+                } catch (error) {
+                    console.warn('Unable to persist metadata:', error);
+                }
+            }
+
+            const methodSelect = document.getElementById('method');
+            if (methodSelect && metadataState.chunk_method && ['sentence', 'recursive', 'both'].includes(metadataState.chunk_method)) {
+                methodSelect.value = metadataState.chunk_method;
+            }
+
+            if (methodSelect) {
+                methodSelect.addEventListener('change', (event) => {
+                    persistMetadata({ chunk_method: event.target.value });
+                });
+            }
+
             let allChunks = [];
             let currentModalChunk = '';
+            let lastChunkConfig = {
+                method: metadataState.chunk_method || 'sentence',
+                chunk_size: Number(document.getElementById('chunkSize').value) || 350,
+                chunk_overlap: Number(document.getElementById('chunkOverlap').value) || 50
+            };
             
             document.getElementById('chunkForm').addEventListener('submit', async function(e) {
                 e.preventDefault();
@@ -402,6 +447,8 @@ async def get_chunking_ui():
                 const method = document.getElementById('method').value;
                 const chunkSize = document.getElementById('chunkSize').value;
                 const chunkOverlap = document.getElementById('chunkOverlap').value;
+
+                persistMetadata({ chunk_method: method });
                 
                 try {
                     const formData = new FormData();
@@ -426,6 +473,12 @@ async def get_chunking_ui():
                     document.getElementById('usedMethod').textContent = result.method;
                     document.getElementById('usedSize').textContent = result.chunk_size;
                     document.getElementById('usedOverlap').textContent = result.chunk_overlap;
+
+                    lastChunkConfig = {
+                        method: result.method,
+                        chunk_size: result.chunk_size,
+                        chunk_overlap: result.chunk_overlap
+                    };
                     
                     displayChunks(result.chunks);
                     document.getElementById('result').style.display = 'block';
@@ -513,7 +566,10 @@ async def get_chunking_ui():
                                 words: chunk.split(' ').length
                             })),
                             total_chunks: allChunks.length,
-                            total_length: allChunks.reduce((sum, chunk) => sum + chunk.length, 0)
+                            total_length: allChunks.reduce((sum, chunk) => sum + chunk.length, 0),
+                            chunking_method: lastChunkConfig.method,
+                            chunk_size: lastChunkConfig.chunk_size,
+                            chunk_overlap: lastChunkConfig.chunk_overlap
                         };
                         textToCopy = JSON.stringify(jsonData, null, 2);
                         break;
@@ -534,7 +590,10 @@ async def get_chunking_ui():
                     })),
                     total_chunks: allChunks.length,
                     total_length: allChunks.reduce((sum, chunk) => sum + chunk.length, 0),
-                    created_at: new Date().toISOString()
+                    created_at: new Date().toISOString(),
+                    chunking_method: lastChunkConfig.method,
+                    chunk_size: lastChunkConfig.chunk_size,
+                    chunk_overlap: lastChunkConfig.chunk_overlap
                 };
                 
                 const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });

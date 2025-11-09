@@ -1,10 +1,11 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException, Form
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel
-from typing import List, Dict, Any
+from pydantic import BaseModel, Field
+from typing import List, Dict, Any, Optional
 from app.services.pdf_extractor import pdf_extractor
 import logging
 import json
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -19,6 +20,7 @@ class ExtractResponse(BaseModel):
     extracted_text: str
     text_length: int
     status: str
+    metadata: Dict[str, Any] = Field(default_factory=dict)
 
 class ChapterExtractResponse(BaseModel):
     filename: str
@@ -26,9 +28,54 @@ class ChapterExtractResponse(BaseModel):
     total_chapters: int
     total_characters: int
     status: str
+    metadata: Dict[str, Any] = Field(default_factory=dict)
+
+
+def _derive_metadata(
+    filename: str,
+    subject_name: Optional[str] = None,
+    grade_level: Optional[str] = None,
+    ebook_title: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Infer metadata from the uploaded filename when not provided explicitly."""
+
+    metadata = {
+        "file_name": filename,
+        "subject_name": subject_name.strip() if subject_name else None,
+        "grade_level": grade_level.strip() if grade_level else None,
+        "ebook_title": ebook_title.strip() if ebook_title else None,
+    }
+
+    if not filename:
+        return metadata
+
+    base_name = Path(filename).stem
+    parts = [part.strip() for part in base_name.split("_") if part.strip()]
+
+    if len(parts) >= 3:
+        inferred_subject = parts[0]
+        inferred_grade = parts[1]
+        inferred_title = " ".join(parts[2:]).strip()
+
+        if not metadata["subject_name"] and inferred_subject:
+            metadata["subject_name"] = inferred_subject
+
+        if not metadata["grade_level"] and inferred_grade:
+            digits = "".join(ch for ch in inferred_grade if ch.isdigit())
+            metadata["grade_level"] = digits or inferred_grade
+
+        if not metadata["ebook_title"] and inferred_title:
+            metadata["ebook_title"] = inferred_title
+
+    return metadata
 
 @router.post("/extract-pdf", response_model=ExtractResponse)
-async def extract_pdf_simple(file: UploadFile = File(...)):
+async def extract_pdf_simple(
+    file: UploadFile = File(...),
+    subject_name: Optional[str] = Form(None),
+    grade_level: Optional[str] = Form(None),
+    ebook_title: Optional[str] = Form(None),
+):
     """
     Step 1A: Extract raw text from PDF (simple extraction)
     
@@ -50,12 +97,20 @@ async def extract_pdf_simple(file: UploadFile = File(...)):
         extracted_text = await pdf_extractor.extract_text_from_bytes(content)
         
         logger.info(f"Successfully extracted {len(extracted_text)} characters from {file.filename}")
+
+        metadata = _derive_metadata(
+            file.filename,
+            subject_name=subject_name,
+            grade_level=grade_level,
+            ebook_title=ebook_title,
+        )
         
         return ExtractResponse(
             filename=file.filename,
             extracted_text=extracted_text,
             text_length=len(extracted_text),
-            status="success"
+            status="success",
+            metadata=metadata,
         )
         
     except Exception as e:
@@ -69,7 +124,10 @@ async def extract_pdf_simple(file: UploadFile = File(...)):
 async def extract_pdf_by_chapter(
     file: UploadFile = File(...),
     bab_list: str = Form(...),
-    offset: int = Form(8)
+    offset: int = Form(8),
+    subject_name: Optional[str] = Form(None),
+    grade_level: Optional[str] = Form(None),
+    ebook_title: Optional[str] = Form(None),
 ):
     """
     Step 1B: Extract text from PDF by chapters
@@ -113,12 +171,20 @@ async def extract_pdf_by_chapter(
             file.filename,
         )
 
+        metadata = _derive_metadata(
+            file.filename,
+            subject_name=subject_name,
+            grade_level=grade_level,
+            ebook_title=ebook_title,
+        )
+
         return ChapterExtractResponse(
             filename=file.filename,
             chapters=service_result["chapters"],
             total_chapters=len(service_result["chapters"]),
             total_characters=service_result["total_characters"],
-            status="success"
+            status="success",
+            metadata=metadata,
         )
         
     except ValueError as e:
@@ -165,8 +231,8 @@ async def get_extraction_ui():
         <style>
             body { font-family: Arial, sans-serif; margin: 40px; background-color: #f5f5f5; }
             textarea { width: 100%; height: 300px; margin: 10px 0; padding: 10px; border: 1px solid #ddd; border-radius: 4px; }
-            input[type="file"] { padding: 8px; margin: 5px; border: 1px solid #ddd; border-radius: 4px; }
-            input[type="text"], input[type="number"] { padding: 8px; margin: 5px; border: 1px solid #ddd; border-radius: 4px; width: 200px; }
+            input[type="file"] { padding: 8px; margin: 5px 0; border: 1px solid #ddd; border-radius: 4px; }
+            input[type="text"], input[type="number"] { padding: 8px; margin: 5px 0; border: 1px solid #ddd; border-radius: 4px; width: 100%; box-sizing: border-box; }
             button { background-color: #17a2b8; color: white; padding: 10px 20px; border: none; cursor: pointer; border-radius: 4px; margin: 5px; }
             button:hover { background-color: #138496; }
             .container { max-width: 1000px; margin: 0 auto; background-color: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
@@ -179,6 +245,13 @@ async def get_extraction_ui():
             .tab.active { background-color: #17a2b8; color: white; }
             .tab-content { display: none; }
             .tab-content.active { display: block; }
+            .metadata-section { background-color: #f1f8ff; border: 1px solid #cde4ff; padding: 20px; border-radius: 6px; margin: 20px 0; }
+            .metadata-section h3 { margin-top: 0; }
+            .metadata-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; }
+            .metadata-grid .metadata-wide { grid-column: 1 / -1; }
+            .metadata-note { color: #555; font-size: 13px; }
+            .metadata-summary { background-color: #e7f1ff; padding: 10px; border-radius: 4px; margin-top: 10px; }
+            .info-card { margin-top: 30px; padding: 15px; background-color: #fff3cd; border-radius: 4px; }
         </style>
     </head>
     <body>
@@ -191,21 +264,46 @@ async def get_extraction_ui():
                         <a href="/step2/ui" style="color: white; text-decoration: none; margin: 0 10px; padding: 8px 15px; background: rgba(255,255,255,0.2); border-radius: 4px;">Step 2 →</a>
                     </div>
                 </div>
-                <p style="margin: 10px 0 0 0;">Upload your PDF and extract text ready for Step 2</p>
+                <p style="margin: 10px 0 0 0;">Upload your PDF, confirm metadata, and extract text ready for Step 2</p>
             </div>
             
             <div style="margin-bottom: 20px;">
-                <h3>📄 Upload PDF → Extract Text → Copy to Step 2</h3>
+                <h3>📄 Upload PDF → Review Metadata → Extract Text</h3>
                 <p><strong>Choose your extraction method:</strong></p>
                 <ul>
                     <li><strong>Simple:</strong> Extract all text from PDF (good for simple documents)</li>
                     <li><strong>By Chapter:</strong> Extract text organized by chapters (recommended for textbooks)</li>
                 </ul>
             </div>
+
+            <div class="metadata-section">
+                <h3>📝 Document Metadata</h3>
+                <p class="metadata-note">Metadata is auto-detected from the file name (<em>e.g.</em>, <code>pjok_6_Buku Siswa...</code>). Adjust the values if the filename uses a different structure.</p>
+                <div class="metadata-grid">
+                    <div class="form-group">
+                        <label for="metadataFileName"><strong>Detected File Name:</strong></label>
+                        <input type="text" id="metadataFileName" readonly placeholder="Upload a PDF to detect metadata">
+                        <small class="metadata-note">Updates automatically when a PDF is selected</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="metadataSubject"><strong>Subject Name:</strong></label>
+                        <input type="text" id="metadataSubject" placeholder="e.g., pjok">
+                    </div>
+                    <div class="form-group">
+                        <label for="metadataGrade"><strong>Grade Level:</strong></label>
+                        <input type="text" id="metadataGrade" placeholder="e.g., 6">
+                    </div>
+                    <div class="form-group metadata-wide">
+                        <label for="metadataEbookTitle"><strong>E-book Title:</strong></label>
+                        <input type="text" id="metadataEbookTitle" placeholder="e.g., Buku Siswa Kelas 6 SD Kurikulum 2013">
+                    </div>
+                </div>
+                <div class="metadata-summary" id="metadataSummary"><strong>Metadata:</strong> Provide details after selecting a file</div>
+            </div>
             
             <div class="tabs">
-                <div class="tab active" onclick="switchTab('simple')">📄 Simple Extraction</div>
-                <div class="tab" onclick="switchTab('chapter')">📚 Chapter Extraction</div>
+                <div class="tab active" onclick="switchTab('simple', event)">📄 Simple Extraction</div>
+                <div class="tab" onclick="switchTab('chapter', event)">📚 Chapter Extraction</div>
             </div>
             
             <!-- Simple Extraction Tab -->
@@ -239,7 +337,7 @@ async def get_extraction_ui():
                     <div class="form-group">
                         <label for="offset"><strong>Page Offset:</strong></label>
                         <input type="number" id="offset" value="8" min="0">
-                        <small>PDF page = book page + offset</small>
+                        <small class="metadata-note">PDF page = book page + offset</small>
                     </div>
                     
                     <button type="submit">📚 Extract by Chapters</button>
@@ -253,6 +351,7 @@ async def get_extraction_ui():
                     <strong>File:</strong> <span id="resultFilename"></span><br>
                     <strong>Text Length:</strong> <span id="resultLength"></span> characters<br>
                     <strong>Extraction Type:</strong> <span id="resultType"></span>
+                    <div class="metadata-summary" style="margin-top: 10px;" id="resultMetadata">Metadata will appear here after extraction.</div>
                 </div>
                 <div class="result">
                     <label for="outputText"><strong>Extracted Text (ready for Step 2):</strong></label>
@@ -263,140 +362,283 @@ async def get_extraction_ui():
                 </div>
             </div>
             
-            <div style="margin-top: 30px; padding: 15px; background-color: #fff3cd; border-radius: 4px;">
+            <div class="info-card">
                 <h4>💡 Tips:</h4>
                 <ul>
                     <li><strong>Simple Extraction:</strong> Best for documents without clear chapter structure</li>
-                    <li><strong>Chapter Extraction:</strong> Best for textbooks with defined chapters and page numbers</li>
-                    <li><strong>Page Offset:</strong> Difference between PDF page number and book page number</li>
+                    <li><strong>Chapter Extraction:</strong> Best for textbooks with defined chapter structure</li>
+                    <li><strong>Metadata:</strong> Subject, grade, and e-book title travel with your document to later steps</li>
                     <li><strong>Copy Text:</strong> Use the copy button to easily transfer text to Step 2</li>
                 </ul>
             </div>
         </div>
         
         <script>
+            const metadataStorageKey = 'ciPipelineMetadata';
+            const metadataInputs = {
+                file: document.getElementById('metadataFileName'),
+                subject: document.getElementById('metadataSubject'),
+                grade: document.getElementById('metadataGrade'),
+                ebook: document.getElementById('metadataEbookTitle')
+            };
+            const metadataState = {
+                file_name: '',
+                subject_name: '',
+                grade_level: '',
+                ebook_title: '',
+                chunk_method: ''
+            };
             let extractedData = null;
-            
-            function switchTab(tabName) {
-                // Hide all tabs
+
+            function persistMetadataState() {
+                try {
+                    localStorage.setItem(metadataStorageKey, JSON.stringify(metadataState));
+                } catch (error) {
+                    console.warn('Unable to persist metadata:', error);
+                }
+            }
+
+            function renderMetadataSummary() {
+                const summaryEl = document.getElementById('metadataSummary');
+                if (!summaryEl) {
+                    return;
+                }
+
+                if (metadataState.subject_name || metadataState.grade_level || metadataState.ebook_title) {
+                    summaryEl.innerHTML = `
+                        <strong>Metadata:</strong><br>
+                        Subject: ${metadataState.subject_name || '—'}<br>
+                        Grade: ${metadataState.grade_level || '—'}<br>
+                        E-book Title: ${metadataState.ebook_title || '—'}
+                    `;
+                } else {
+                    summaryEl.innerHTML = '<strong>Metadata:</strong> Provide details after selecting a file';
+                }
+            }
+
+            function syncMetadataUI() {
+                metadataInputs.file.value = metadataState.file_name;
+                metadataInputs.subject.value = metadataState.subject_name;
+                metadataInputs.grade.value = metadataState.grade_level;
+                metadataInputs.ebook.value = metadataState.ebook_title;
+                persistMetadataState();
+                renderMetadataSummary();
+            }
+
+            function loadStoredMetadata() {
+                try {
+                    const stored = localStorage.getItem(metadataStorageKey);
+                    if (stored) {
+                        const parsed = JSON.parse(stored);
+                        metadataState.file_name = parsed.file_name || '';
+                        metadataState.subject_name = parsed.subject_name || '';
+                        metadataState.grade_level = parsed.grade_level || '';
+                        metadataState.ebook_title = parsed.ebook_title || '';
+                        metadataState.chunk_method = parsed.chunk_method || metadataState.chunk_method || '';
+                        syncMetadataUI();
+                    } else {
+                        renderMetadataSummary();
+                    }
+                } catch (error) {
+                    console.warn('Unable to load metadata from storage:', error);
+                }
+            }
+
+            function parseMetadataFromFilename(filename) {
+                const defaults = { file_name: filename || '', subject_name: '', grade_level: '', ebook_title: '' };
+                if (!filename) {
+                    return defaults;
+                }
+
+                const nameWithoutExt = filename.replace(/\.[^/.]+$/, '');
+                const parts = nameWithoutExt.split('_').map(part => part.trim()).filter(Boolean);
+
+                if (parts.length >= 3) {
+                    defaults.subject_name = parts[0];
+                    const gradePart = parts[1];
+                    const gradeMatch = gradePart.match(/\d+/);
+                    defaults.grade_level = gradeMatch ? gradeMatch[0] : gradePart;
+                    defaults.ebook_title = parts.slice(2).join(' ').trim();
+                }
+
+                return defaults;
+            }
+
+            function applyMetadataFromFile(file) {
+                if (!file) {
+                    return;
+                }
+                const parsed = parseMetadataFromFilename(file.name);
+                metadataState.file_name = parsed.file_name;
+                metadataState.subject_name = parsed.subject_name;
+                metadataState.grade_level = parsed.grade_level;
+                metadataState.ebook_title = parsed.ebook_title;
+                syncMetadataUI();
+            }
+
+            function getCurrentMetadata() {
+                return {
+                    file_name: metadataInputs.file.value || '',
+                    subject_name: metadataInputs.subject.value.trim(),
+                    grade_level: metadataInputs.grade.value.trim(),
+                    ebook_title: metadataInputs.ebook.value.trim()
+                };
+            }
+
+            function applyMetadataFromResponse(metadata) {
+                if (!metadata) {
+                    return;
+                }
+                if (Object.prototype.hasOwnProperty.call(metadata, 'file_name')) {
+                    metadataState.file_name = metadata.file_name || metadataState.file_name;
+                }
+                if (Object.prototype.hasOwnProperty.call(metadata, 'subject_name')) {
+                    metadataState.subject_name = metadata.subject_name || '';
+                }
+                if (Object.prototype.hasOwnProperty.call(metadata, 'grade_level')) {
+                    metadataState.grade_level = metadata.grade_level || '';
+                }
+                if (Object.prototype.hasOwnProperty.call(metadata, 'ebook_title')) {
+                    metadataState.ebook_title = metadata.ebook_title || '';
+                }
+                syncMetadataUI();
+            }
+
+            function switchTab(tabName, evt) {
                 document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
                 document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
-                
-                // Show selected tab
                 document.getElementById(tabName + '-tab').classList.add('active');
-                event.target.classList.add('active');
+                if (evt && evt.target) {
+                    evt.target.classList.add('active');
+                }
             }
-            
+
             document.getElementById('simpleForm').addEventListener('submit', async function(e) {
                 e.preventDefault();
-                
+
                 const fileInput = document.getElementById('simpleFile');
                 if (!fileInput.files[0]) {
                     alert('Please select a PDF file');
                     return;
                 }
-                
+
+                const metadata = getCurrentMetadata();
                 const formData = new FormData();
                 formData.append('file', fileInput.files[0]);
-                
+                formData.append('subject_name', metadata.subject_name);
+                formData.append('grade_level', metadata.grade_level);
+                formData.append('ebook_title', metadata.ebook_title);
+
                 try {
                     const response = await fetch('/step1/extract-pdf', {
                         method: 'POST',
                         body: formData
                     });
-                    
+
                     if (!response.ok) {
                         throw new Error('Extraction failed');
                     }
-                    
+
                     const result = await response.json();
                     extractedData = result;
-                    
-                    displayResult(result.filename, result.extracted_text, result.text_length, 'Simple');
-                    
+
+                    displayResult(result.filename, result.extracted_text, result.text_length, 'Simple', result.metadata);
+
                 } catch (error) {
                     alert('Error extracting PDF: ' + error.message);
                 }
             });
-            
+
             document.getElementById('chapterForm').addEventListener('submit', async function(e) {
                 e.preventDefault();
-                
+
                 const fileInput = document.getElementById('chapterFile');
                 const chapterList = document.getElementById('chapterList').value;
                 const offset = document.getElementById('offset').value;
-                
+
                 if (!fileInput.files[0]) {
                     alert('Please select a PDF file');
                     return;
                 }
-                
+
                 try {
-                    JSON.parse(chapterList); // Validate JSON
-                } catch (e) {
+                    JSON.parse(chapterList);
+                } catch (err) {
                     alert('Invalid JSON format in chapter list');
                     return;
                 }
-                
+
+                const metadata = getCurrentMetadata();
                 const formData = new FormData();
                 formData.append('file', fileInput.files[0]);
                 formData.append('bab_list', chapterList);
                 formData.append('offset', offset);
-                
+                formData.append('subject_name', metadata.subject_name);
+                formData.append('grade_level', metadata.grade_level);
+                formData.append('ebook_title', metadata.ebook_title);
+
                 try {
                     const response = await fetch('/step1/extract-by-chapter', {
                         method: 'POST',
                         body: formData
                     });
-                    
+
                     if (!response.ok) {
                         throw new Error('Chapter extraction failed');
                     }
-                    
+
                     const result = await response.json();
                     extractedData = result;
-                    
-                    // Format chapter text for display
+
                     let combinedText = '';
                     result.chapters.forEach(chapter => {
                         combinedText += `=== BAB ${chapter.bab}: ${chapter.judul} ===\\n\\n`;
-                        combinedText += chapter.raw_text + '\\n\\n';
+                        combinedText += (chapter.raw_text || '') + '\\n\\n';
                     });
-                    
-                    displayResult(result.filename, combinedText, result.total_characters, 'By Chapters');
-                    
+
+                    displayResult(result.filename, combinedText, result.total_characters, 'By Chapters', result.metadata);
+
                 } catch (error) {
                     alert('Error extracting PDF by chapters: ' + error.message);
                 }
             });
-            
-            function displayResult(filename, text, length, type) {
+
+            function displayResult(filename, text, length, type, metadata) {
                 document.getElementById('resultFilename').textContent = filename;
                 document.getElementById('resultLength').textContent = length.toLocaleString();
                 document.getElementById('resultType').textContent = type;
                 document.getElementById('outputText').value = text;
+                applyMetadataFromResponse(metadata || {});
+                const metadataEl = document.getElementById('resultMetadata');
+                metadataEl.innerHTML = `
+                    <strong>Metadata:</strong><br>
+                    Subject: ${metadataState.subject_name || '—'}<br>
+                    Grade: ${metadataState.grade_level || '—'}<br>
+                    E-book Title: ${metadataState.ebook_title || '—'}
+                `;
                 document.getElementById('result').style.display = 'block';
             }
-            
+
             function copyToClipboard() {
                 const outputText = document.getElementById('outputText');
                 outputText.select();
                 document.execCommand('copy');
                 alert('✅ Text copied to clipboard! You can now paste it in Step 2.');
             }
-            
+
             function downloadText() {
                 const text = document.getElementById('outputText').value;
-                const filename = document.getElementById('resultFilename').textContent;
+                const ebookTitle = metadataState.ebook_title || 'extracted_text';
+                const sanitizedTitle = ebookTitle.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'extracted_text';
                 const blob = new Blob([text], { type: 'text/plain' });
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = filename.replace('.pdf', '_extracted.txt');
+                a.download = `${sanitizedTitle}_step1.txt`;
                 a.click();
                 window.URL.revokeObjectURL(url);
             }
-            
+
             function loadExample() {
                 document.getElementById('chapterList').value = `[
     {"bab": "1", "judul": "Serunya Gerak di Tempat", "halaman_buku": 1},
@@ -407,6 +649,28 @@ async def get_extraction_ui():
     {"bab": "6", "judul": "Sehat dan Aman", "halaman_buku": 151}
 ]`;
             }
+
+            metadataInputs.subject.addEventListener('input', (event) => {
+                metadataState.subject_name = event.target.value.trim();
+                syncMetadataUI();
+            });
+            metadataInputs.grade.addEventListener('input', (event) => {
+                metadataState.grade_level = event.target.value.trim();
+                syncMetadataUI();
+            });
+            metadataInputs.ebook.addEventListener('input', (event) => {
+                metadataState.ebook_title = event.target.value.trim();
+                syncMetadataUI();
+            });
+
+            document.getElementById('simpleFile').addEventListener('change', (event) => {
+                applyMetadataFromFile(event.target.files[0]);
+            });
+            document.getElementById('chapterFile').addEventListener('change', (event) => {
+                applyMetadataFromFile(event.target.files[0]);
+            });
+
+            loadStoredMetadata();
         </script>
     </body>
     </html>
