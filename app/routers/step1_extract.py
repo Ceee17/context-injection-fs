@@ -276,7 +276,7 @@ async def get_extraction_ui():
                 </ul>
             </div>
 
-            <div class="metadata-section">
+            <div id="metadataSection" class="metadata-section" style="display: none;">
                 <h3>📝 Document Metadata</h3>
                 <p class="metadata-note">Metadata is auto-detected from the file name (<em>e.g.</em>, <code>pjok_6_Buku Siswa...</code>). Adjust the values if the filename uses a different structure.</p>
                 <div class="metadata-grid">
@@ -375,6 +375,7 @@ async def get_extraction_ui():
         
         <script>
             const metadataStorageKey = 'ciPipelineMetadata';
+            const metadataSection = document.getElementById('metadataSection');
             const metadataInputs = {
                 file: document.getElementById('metadataFileName'),
                 subject: document.getElementById('metadataSubject'),
@@ -389,6 +390,13 @@ async def get_extraction_ui():
                 chunk_method: ''
             };
             let extractedData = null;
+
+            function toggleMetadataSection(visible) {
+                if (!metadataSection) {
+                    return;
+                }
+                metadataSection.style.display = visible ? 'block' : 'none';
+            }
 
             function persistMetadataState() {
                 try {
@@ -474,6 +482,7 @@ async def get_extraction_ui():
                 metadataState.grade_level = parsed.grade_level;
                 metadataState.ebook_title = parsed.ebook_title;
                 syncMetadataUI();
+                toggleMetadataSection(true);
             }
 
             function getCurrentMetadata() {
@@ -608,6 +617,7 @@ async def get_extraction_ui():
                 document.getElementById('resultLength').textContent = length.toLocaleString();
                 document.getElementById('resultType').textContent = type;
                 document.getElementById('outputText').value = text;
+                toggleMetadataSection(true);
                 applyMetadataFromResponse(metadata || {});
                 const metadataEl = document.getElementById('resultMetadata');
                 metadataEl.innerHTML = `
@@ -671,6 +681,7 @@ async def get_extraction_ui():
             });
 
             loadStoredMetadata();
+            toggleMetadataSection(false);
         </script>
     </body>
     </html>

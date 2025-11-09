@@ -43,6 +43,12 @@ Simple step-by-step Context Injection processing pipeline: Extract → Preproces
 ```
 **Offset**: PDF page = book page + offset (example: offset = 8)
 
+**Captured metadata (UI workflow)**:
+- `subject_name` – subject label inferred from file name, editable before extraction
+- `grade_level` – grade or level associated with the document
+- `ebook_title` – descriptive title carried across the pipeline
+- `file_name` – detected PDF file name (read-only)
+
 ### Step 2: Preprocess Text
 
 **Option A: Clean single text**
@@ -78,17 +84,18 @@ Simple step-by-step Context Injection processing pipeline: Extract → Preproces
 **Chunking methods**:
 - **Spacy**: Sentence-based chunking
 - **Recursive**: Paragraph → sentence → word splitting
+- The chosen method (or comparison result) is cached and automatically reused in Step 4
 
 ### Step 4: Embed & Insert
 
 **Option A: Single text**
 - **Endpoint**: `POST /step4/embed-and-insert`
-- **Input**: Chunks from Step 3A + table name + metadata
+- **Input**: Chunks from Step 3A + `chunking_method` + `table_name` + metadata (`subject_name`, `grade_level`, `ebook_title`, `file_name`)
 - **Output**: Inserts to `{table_name}_spacy` and `{table_name}_recursive`
 
 **Option B: Chapters**
 - **Endpoint**: `POST /step4/embed-and-insert-chapters`
-- **Input**: Chapter chunks from Step 3B + table name + metadata
+- **Input**: Chapter chunks from Step 3B + `chunking_method` + `table_name` + metadata (`subject_name`, `grade_level`, `ebook_title`, `file_name`)
 - **Output**: Inserts to both tables with chapter metadata
 
 ## 🗃️ Database Structure
@@ -106,18 +113,18 @@ Each table contains:
 
 ### Complete workflow in `/docs`:
 
-1. **Upload PDF** → `/step1/extract-by-chapter`
+1. **Upload PDF & confirm metadata** → `/step1/extract-by-chapter`
 2. **Copy result** → paste to `/step2/clean-chapters`
-3. **Copy result** → paste to `/step3/chunk-chapters`
-4. **Copy result** → paste to `/step4/embed-and-insert-chapters`
+3. **Copy result** → paste to `/step3/chunk-chapters` (pick your chunk method)
+4. **Copy result** → paste to `/step4/embed-and-insert-chapters` (choose Supabase table or provide custom)
 
 ### Example metadata:
 ```json
 {
-    "source": "textbook",
-    "subject": "pendidikan_jasmani", 
-    "grade_level": "1",
-    "book_name": "Buku Penjaskes Kelas 1"
+   "subject_name": "pendidikan_jasmani",
+   "grade_level": "6",
+   "ebook_title": "Buku Siswa PJOK Kelas 6",
+   "file_name": "pjok_6_buku_siswa.pdf"
 }
 ```
 

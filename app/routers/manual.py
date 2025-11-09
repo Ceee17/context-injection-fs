@@ -332,8 +332,8 @@ async def get_manual():
                 <h3>Tujuan</h3>
                 <p>Mengambil teks dari file PDF untuk diproses di langkah selanjutnya.</p>
 
-                <h3>Ekstraks Teks Sederhana</h3>
-                <p><>Extract semua teks dari PDF</p>
+                <h3>Ekstraksi Teks Sederhana</h3>
+                <p>Ekstrak semua teks dari PDF.</p>
                 
                 <div class="screenshot-placeholder">
                     <span class="placeholder-text">[Screenshot: Form upload PDF di Simple Extraction]</span>
@@ -343,6 +343,7 @@ async def get_manual():
                 <ol>
                     <li>Klik tab 'Simple Extraction'</li>
                     <li>Klik 'Choose File' dan pilih file PDF</li>
+                    <li>Isi metadata di sisi kanan (lihat penjelasan di bawah)</li>
                     <li>Klik tombol 'Extract Simple Text'</li>
                     <li>Tunggu proses selesai</li>
                     <li>Klik 'Copy Text for Step 2' untuk menyalin hasil</li>
@@ -369,6 +370,18 @@ async def get_manual():
                     <strong>Tips:</strong> Page Offset adalah selisih antara nomor halaman di PDF dengan nomor halaman di buku. Misalnya jika Bab 1 ada di halaman 10 di PDF tapi di buku tertulis halaman 2, maka offset = 8.
                 </div>
    
+                <h3>Pengisian Metadata</h3>
+                <p>Setelah file diunggah, form metadata akan muncul otomatis dan diisi awal menggunakan nama berkas. Silakan perbarui sesuai kebutuhan sebelum melanjutkan:</p>
+                <ul>
+                    <li><strong>Detected File Name:</strong> Terisi otomatis dari file PDF dan bersifat read-only</li>
+                    <li><strong>Subject Name:</strong> Mata pelajaran (contoh: PJOK)</li>
+                    <li><strong>Grade Level:</strong> Tingkat kelas atau jenjang (contoh: 6)</li>
+                    <li><strong>E-book Title:</strong> Judul lengkap buku atau bab</li>
+                </ul>
+                <div class="tip">
+                    <strong>Penting:</strong> Metadata yang Anda simpan di Langkah 1 akan otomatis tersedia dan terkunci pada Langkah 4 sehingga tidak perlu diisi ulang.
+                </div>
+
                 <h3>Hasil dari Step 1</h3>
                 
                 <div class="screenshot-placeholder">
@@ -447,6 +460,10 @@ async def get_manual():
                     <li>Mencegah hilangnya informasi di batas potongan</li>
                 </ul>
 
+                <div class="tip">
+                    <strong>Catatan:</strong> Metode chunking yang Anda pilih akan tersimpan otomatis dan muncul kembali di Langkah 4 untuk memastikan konfigurasi embedding tetap konsisten.
+                </div>
+
                 <div class="screenshot-placeholder">
                     <span class="placeholder-text">[Screenshot: Hasil chunking dengan statistik jumlah chunks]</span>
                     <img src="/static/screenshots/preview-chunking.png" alt="Chunking Results with Statistics">
@@ -464,21 +481,27 @@ async def get_manual():
                     <img src="/static/screenshots/step4.png" alt="Step 4 Metadata Form">
                 </div>
 
-                <h3>Informasi yang Diperlukan</h3>
+                <h3>Informasi yang Ditampilkan</h3>
                 <ul>
-                    <li><strong>Table Name:</strong> Nama tabel database (contoh: 'buku_matematika')</li>
-                    <li><strong>Chunking Method:</strong> Pilih metode yang digunakan di Langkah 3</li>
-                    <li><strong>Subject Name:</strong> Mata pelajaran (contoh: 'Matematika')</li>
-                    <li><strong>Grade Level:</strong> Tingkat kelas (contoh: 'Kelas 10')</li>
-                    <li><strong>File Name:</strong> Nama file asli</li>
+                    <li><strong>Supabase Table:</strong> Dropdown berisi daftar tabel yang ditarik langsung dari Supabase</li>
+                    <li><strong>Custom Table Name:</strong> Muncul saat memilih opsi <em>Use custom table name</em> untuk mengetik nama tabel baru</li>
+                    <li><strong>Chunking Method:</strong> Terisi otomatis dari Langkah 3 dan bersifat read-only</li>
+                    <li><strong>Subject Name &amp; Grade Level:</strong> Diambil dari metadata Langkah 1 dan hanya dapat dibaca</li>
+                    <li><strong>E-book Title &amp; File Name:</strong> Menampilkan konteks dokumen yang sama dengan Langkah 1</li>
                 </ul>
+                <p>Semua metadata (selain nama tabel) dikunci agar sesuai dengan input pada Langkah 1, sehingga tidak ada lagi pengisian ulang di tahap akhir.</p>
+
+                <div class="tip">
+                    <strong>Tips:</strong> Jika tabel Supabase belum tersedia, pilih opsi custom lalu ketik nama tabel baru yang ingin dibuat.
+                </div>
 
                 <h3>Proses yang Terjadi</h3>
                 <ol>
-                    <li>Potongan teks dikirim ke layanan AI untuk membuat embedding</li>
+                    <li>Pilih tabel Supabase atau masukkan nama baru jika diperlukan</li>
+                    <li>Potongan teks dari Langkah 3 dikirim ke layanan AI untuk membuat embedding</li>
                     <li>Vector embedding dibuat untuk setiap potongan</li>
-                    <li>Data disimpan ke database dengan metadata</li>
-                    <li>Anda mendapat konfirmasi dan statistik</li>
+                    <li>Data disimpan ke Supabase lengkap dengan metadata yang terkunci</li>
+                    <li>Anda mendapat konfirmasi dan statistik penyimpanan</li>
                 </ol>
 
                 <h3>Data Berhasil Disimpan pada Supabase</h3>
@@ -510,19 +533,19 @@ async def get_manual():
                 
                 <h3>Untuk Dokumen Sederhana</h3>
                 <div class="workflow">
-                    <p><strong>Langkah 1:</strong> Simple Extraction → Upload PDF → Copy teks</p>
+                    <p><strong>Langkah 1:</strong> Simple Extraction → Upload PDF → Pastikan metadata sesuai → Copy teks</p>
                     <p><strong>Langkah 2:</strong> Standard cleaning → Copy teks bersih</p>
-                    <p><strong>Langkah 3:</strong> Sentence chunking → Copy untuk Langkah 4</p>
-                    <p><strong>Langkah 4:</strong> Isi metadata → Generate embedding</p>
+                    <p><strong>Langkah 3:</strong> Sentence chunking → Pilih metode terbaik → Copy untuk Langkah 4</p>
+                    <p><strong>Langkah 4:</strong> Tinjau metadata terkunci → Pilih tabel Supabase → Generate embedding</p>
                     <p><strong>Langkah 5:</strong> Jalankan Workflow N8n (https://grub-robust-positively.ngrok-free.app/workflow/LZC8htopQ2YSL21f) </p>
                 </div>
 
                 <h3>Untuk Buku Pelajaran</h3>
                 <div class="workflow">
-                    <p><strong>Langkah 1:</strong> Chapter Extraction → Definisikan bab → Copy teks terstruktur</p>
+                    <p><strong>Langkah 1:</strong> Chapter Extraction → Definisikan bab → Lengkapi metadata → Copy teks terstruktur</p>
                     <p><strong>Langkah 2:</strong> Standard cleaning → Copy teks bersih</p>
-                    <p><strong>Langkah 3:</strong> Coba kedua metode → Pilih yang terbaik → Copy untuk Langkah 4</p>
-                    <p><strong>Langkah 4:</strong> Isi metadata lengkap → Generate embedding</p>
+                    <p><strong>Langkah 3:</strong> Coba kedua metode → Pilih yang terbaik (tersimpan otomatis) → Copy untuk Langkah 4</p>
+                    <p><strong>Langkah 4:</strong> Verifikasi metadata → Pilih atau buat tabel Supabase → Generate embedding</p>
                     <p><strong>Langkah 5:</strong> Jalankan Workflow N8n (https://grub-robust-positively.ngrok-free.app/workflow/LZC8htopQ2YSL21f) </p>
                 </div>
 
@@ -817,7 +840,7 @@ async def download_manual_pdf():
     story.append(Spacer(1, 12))
     
     story.append(Paragraph("Ekstraksi Teks Sederhana", subheading_style))
-    story.append(Paragraph("Extract semua teks dari PDF", normal_style))
+    story.append(Paragraph("Ekstrak semua teks dari PDF.", normal_style))
     
     # Add simple extraction screenshot
     add_image_to_story(story, "app/static/screenshots/step1.png", 
@@ -826,9 +849,10 @@ async def download_manual_pdf():
     story.append(Paragraph(
         "1. Klik tab 'Simple Extraction'<br/>"
         "2. Klik 'Choose File' dan pilih file PDF<br/>"
-        "3. Klik tombol 'Extract Simple Text'<br/>"
-        "4. Tunggu proses selesai<br/>"
-        "5. Klik 'Copy Text for Step 2' untuk menyalin hasil",
+        "3. Periksa dan lengkapi metadata di panel kanan<br/>"
+        "4. Klik tombol 'Extract Simple Text'<br/>"
+        "5. Tunggu proses selesai<br/>"
+        "6. Klik 'Copy Text for Step 2' untuk menyalin hasil",
         normal_style
     ))
     story.append(Spacer(1, 12))
@@ -853,6 +877,26 @@ async def download_manual_pdf():
     story.append(Paragraph(
         "Tips: Page Offset adalah selisih antara nomor halaman di PDF dengan nomor halaman di buku. "
         "Misalnya jika Bab 1 ada di halaman 10 di PDF tapi di buku tertulis halaman 2, maka offset = 8.",
+        normal_style
+    ))
+    story.append(Spacer(1, 12))
+
+    story.append(Paragraph("Pengisian Metadata", subheading_style))
+    story.append(Paragraph(
+        "Setelah file diunggah, sistem akan mengisi metadata awal berdasarkan nama berkas. "
+        "Perbarui nilai-nilai berikut sebelum melanjutkan:",
+        normal_style
+    ))
+    step1_metadata_items = [
+        "Detected File Name: Terisi otomatis dari file PDF dan tidak dapat diedit",
+        "Subject Name: Mata pelajaran yang relevan (contoh: PJOK)",
+        "Grade Level: Tingkatan kelas atau jenjang (contoh: 6)",
+        "E-book Title: Judul lengkap buku atau bab"
+    ]
+    for item in step1_metadata_items:
+        story.append(Paragraph(f"• {item}", normal_style))
+    story.append(Paragraph(
+        "Catatan: Metadata yang Anda simpan di Langkah 1 akan terkunci di Langkah 4 sehingga tidak perlu diisi ulang.",
         normal_style
     ))
     story.append(Spacer(1, 12))
@@ -946,6 +990,10 @@ async def download_manual_pdf():
         "Overlap: Tumpang tindih antar potongan (50-100 karakter). Memastikan kontinuitas antar potongan.",
         normal_style
     ))
+    story.append(Paragraph(
+        "Catatan: Metode chunking yang Anda pilih akan tersimpan otomatis dan tersedia kembali di Langkah 4.",
+        normal_style
+    ))
     
     # Add chunking results screenshot
     add_image_to_story(story, "app/static/screenshots/preview-chunking.png", 
@@ -965,20 +1013,29 @@ async def download_manual_pdf():
     add_image_to_story(story, "app/static/screenshots/step4.png", 
                       "Form metadata di Langkah 4", normal_style)
     
-    story.append(Paragraph("Informasi yang Diperlukan", subheading_style))
-    story.append(Paragraph("• Table Name: Nama tabel database (contoh: 'buku_matematika')", normal_style))
-    story.append(Paragraph("• Chunking Method: Pilih metode yang digunakan di Langkah 3", normal_style))
-    story.append(Paragraph("• Subject Name: Mata pelajaran (contoh: 'Matematika')", normal_style))
-    story.append(Paragraph("• Grade Level: Tingkat kelas (contoh: 'Kelas 10')", normal_style))
-    story.append(Paragraph("• File Name: Nama file asli", normal_style))
+    story.append(Paragraph("Informasi yang Ditampilkan", subheading_style))
+    story.append(Paragraph("• Supabase Table: Dropdown memuat tabel yang tersedia di Supabase", normal_style))
+    story.append(Paragraph("• Custom Table Name: Kolom tambahan yang muncul ketika memilih opsi custom", normal_style))
+    story.append(Paragraph("• Chunking Method: Terisi otomatis dari Langkah 3 dan tidak bisa diedit", normal_style))
+    story.append(Paragraph("• Subject Name & Grade Level: Diambil dari Langkah 1 dan hanya dapat dibaca", normal_style))
+    story.append(Paragraph("• E-book Title & File Name: Memberikan konteks dokumen yang sama dengan Langkah 1", normal_style))
+    story.append(Paragraph(
+        "Catatan: Seluruh metadata selain nama tabel terkunci agar konsisten dengan input pada Langkah 1.",
+        normal_style
+    ))
+    story.append(Paragraph(
+        "Tips: Jika tabel belum ada, pilih opsi custom lalu ketik nama tabel baru yang akan dibuat di Supabase.",
+        normal_style
+    ))
     story.append(Spacer(1, 12))
     
     story.append(Paragraph("Proses yang Terjadi", subheading_style))
     story.append(Paragraph(
-        "1. Potongan teks dikirim ke layanan AI untuk membuat embedding<br/>"
-        "2. Vector embedding dibuat untuk setiap potongan<br/>"
-        "3. Data disimpan ke database dengan metadata<br/>"
-        "4. Anda mendapat konfirmasi dan statistik",
+        "1. Pilih tabel Supabase atau masukkan nama baru jika diperlukan<br/>"
+        "2. Potongan teks dari Langkah 3 dikirim ke layanan AI untuk membuat embedding<br/>"
+        "3. Vector embedding dibuat untuk setiap potongan<br/>"
+        "4. Data disimpan ke Supabase lengkap dengan metadata yang terkunci<br/>"
+        "5. Anda mendapat konfirmasi dan statistik",
         normal_style
     ))
     story.append(Spacer(1, 12))
@@ -1018,10 +1075,10 @@ async def download_manual_pdf():
     
     story.append(Paragraph("Untuk Dokumen Sederhana", subheading_style))
     story.append(Paragraph(
-        "Langkah 1: Simple Extraction → Upload PDF → Copy teks<br/>"
+        "Langkah 1: Simple Extraction → Upload PDF → Pastikan metadata → Copy teks<br/>"
         "Langkah 2: Standard cleaning → Copy teks bersih<br/>"
-        "Langkah 3: Sentence chunking → Copy untuk Langkah 4<br/>"
-        "Langkah 4: Isi metadata → Generate embedding<br/>"
+        "Langkah 3: Sentence chunking → Pilih metode terbaik → Copy untuk Langkah 4<br/>"
+        "Langkah 4: Tinjau metadata terkunci → Pilih tabel Supabase → Generate embedding<br/>"
         "Langkah 5: Jalankan Workflow N8n (https://grub-robust-positively.ngrok-free.app/workflow/LZC8htopQ2YSL21f)",
         normal_style
     ))
@@ -1029,10 +1086,10 @@ async def download_manual_pdf():
     
     story.append(Paragraph("Untuk Buku Pelajaran", subheading_style))
     story.append(Paragraph(
-        "Langkah 1: Chapter Extraction → Definisikan bab → Copy teks terstruktur<br/>"
+        "Langkah 1: Chapter Extraction → Definisikan bab → Lengkapi metadata → Copy teks terstruktur<br/>"
         "Langkah 2: Standard cleaning → Copy teks bersih<br/>"
-        "Langkah 3: Coba kedua metode → Pilih yang terbaik → Copy untuk Langkah 4<br/>"
-        "Langkah 4: Isi metadata lengkap → Generate embedding<br/>"
+        "Langkah 3: Coba kedua metode → Pilih yang terbaik (tersimpan otomatis) → Copy untuk Langkah 4<br/>"
+        "Langkah 4: Verifikasi metadata → Pilih atau buat tabel Supabase → Generate embedding<br/>"
         "Langkah 5: Jalankan Workflow N8n (https://grub-robust-positively.ngrok-free.app/workflow/LZC8htopQ2YSL21f)",
         normal_style
     ))
